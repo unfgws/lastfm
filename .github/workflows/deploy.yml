@@ -3,6 +3,14 @@ name: Deploy Last.fm archive to GitHub Pages
 on:
   push:
     branches: [main]
+    paths:
+      - '.github/workflows/deploy.yml'
+      - 'astro.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'public/**'
+      - 'src/**'
+      - 'scripts/music/lastfm/**'
   workflow_dispatch:
 
 permissions:
@@ -20,14 +28,23 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Restore built site
+        id: site-cache
+        uses: actions/cache@v4
+        with:
+          path: dist
+          key: ${{ runner.os }}-lastfm-pages-${{ hashFiles('.github/workflows/deploy.yml', 'astro.config.mjs', 'package.json', 'package-lock.json', 'public/**', 'src/**', 'scripts/music/lastfm/**') }}
       - name: Set up Node.js
+        if: steps.site-cache.outputs.cache-hit != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - name: Install dependencies
+        if: steps.site-cache.outputs.cache-hit != 'true'
         run: npm ci
       - name: Build site
+        if: steps.site-cache.outputs.cache-hit != 'true'
         run: npm run build
         env:
           SITE_BASE: /lastfm
