@@ -24,6 +24,8 @@ npm run music:lastfm:generate
 
 This rebuilds the active archive from only those two exports, while retaining prior raw snapshots for provenance. It rejects exports whose records cannot be imported one-for-one. Loved tracks are matched to the full scrobble history and marked throughout the scrobble and track lists. Commit the raw exports, normalized archive, and generated index. A push to `main` deploys the site.
 
+CSS-only changes refresh the stylesheet and font in the cached Pages output without prerendering every archive page. Changes to scrobble data, page templates, or other build inputs invalidate that cache and run a full build.
+
 ## Build
 
 ```sh

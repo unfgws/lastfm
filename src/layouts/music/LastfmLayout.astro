@@ -1,5 +1,4 @@
 ---
-import '../../styles/music/lastfm.css';
 import archiveIndex from '../../data/music/lastfm/generated/archive-index.json';
 import AccentPalette from '../../components/music/lastfm/AccentPalette.astro';
 import { archivePath, sitePath } from '../../lib/site-path.js';
@@ -32,6 +31,7 @@ const siteMenuLinks = links;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href={sitePath('favicon.svg')} type="image/svg+xml" />
+    <link rel="stylesheet" href={sitePath('lastfm.css')} />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#000000" />
     <script is:inline>

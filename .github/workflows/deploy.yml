@@ -33,7 +33,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: dist
-          key: ${{ runner.os }}-lastfm-pages-${{ hashFiles('.github/workflows/deploy.yml', 'astro.config.mjs', 'package.json', 'package-lock.json', 'public/**', 'src/**', 'scripts/music/lastfm/**') }}
+          key: ${{ runner.os }}-lastfm-pages-${{ hashFiles('.github/workflows/deploy.yml', 'astro.config.mjs', 'package.json', 'package-lock.json', 'public/**', '!public/lastfm.css', '!public/fonts/**', 'src/**', 'scripts/music/lastfm/**') }}
       - name: Set up Node.js
         if: steps.site-cache.outputs.cache-hit != 'true'
         uses: actions/setup-node@v4
@@ -48,6 +48,11 @@ jobs:
         run: npm run build
         env:
           SITE_BASE: /lastfm
+      - name: Refresh stylesheet
+        run: |
+          cp public/lastfm.css dist/lastfm.css
+          mkdir -p dist/fonts
+          cp public/fonts/Inter-Variable-Latin.woff2 dist/fonts/Inter-Variable-Latin.woff2
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
