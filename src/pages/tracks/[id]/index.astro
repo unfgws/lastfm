@@ -1,0 +1,22 @@
+---
+import LastfmLayout from '@/layouts/music/LastfmLayout.astro';
+import CoverageNotice from '@/components/music/lastfm/CoverageNotice.astro';
+import EntityHeader from '@/components/music/lastfm/EntityHeader.astro';
+import ScrobbleList from '@/components/music/lastfm/ScrobbleList.astro';
+import archive from '@/data/music/lastfm/normalized/archive.json';
+import archiveIndex from '@/data/music/lastfm/generated/archive-index.json';
+import { findEntity } from '@/lib/music/lastfm/archive.js';
+
+export function getStaticPaths() {
+  return archiveIndex.entities.tracks.map((entity) => ({ params: { id: entity.id }, props: { id: entity.id } }));
+}
+const { id } = Astro.props;
+const entity = findEntity(archive, 'track', id);
+const records = archive.scrobbles.filter((row) => row.track.id === id);
+---
+
+<LastfmLayout title={entity?.name ?? 'Track'} description={`Archived listening history for ${entity?.name ?? 'track'} by unfgws.`} active="tracks">
+  {entity && <EntityHeader entity={entity} kind="track" />}
+  <CoverageNotice coverage={archiveIndex.coverage} />
+  <section class="lastfm-section"><h2>Scrobbles</h2><ScrobbleList records={records} /></section>
+</LastfmLayout>

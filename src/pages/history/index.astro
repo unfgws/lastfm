@@ -1,0 +1,18 @@
+---
+import LastfmLayout from '@/layouts/music/LastfmLayout.astro';
+import CoverageNotice from '@/components/music/lastfm/CoverageNotice.astro';
+import ScrobbleList from '@/components/music/lastfm/ScrobbleList.astro';
+import ArchivePagination from '@/components/music/lastfm/ArchivePagination.astro';
+import archive from '@/data/music/lastfm/normalized/archive.json';
+import archiveIndex from '@/data/music/lastfm/generated/archive-index.json';
+import { selectHistoryPage } from '@/lib/music/lastfm/archive.js';
+
+const records = selectHistoryPage(archive, 1, archiveIndex.historyPageSize);
+---
+
+<LastfmLayout title="Listening history" description="Archived Last.fm scrobbles for unfgws." active="history">
+  <section class="lastfm-intro"><p class="lastfm-eyebrow">Listening history</p><h1>Scrobbles</h1></section>
+  <CoverageNotice coverage={archiveIndex.coverage} />
+  <ScrobbleList records={records} />
+  <ArchivePagination page={1} pageCount={archiveIndex.historyPageCount} />
+</LastfmLayout>

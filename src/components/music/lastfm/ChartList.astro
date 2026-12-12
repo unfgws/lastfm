@@ -1,0 +1,18 @@
+---
+interface Props {
+  rows: Array<Record<string, any>>;
+  kind: 'artists' | 'albums' | 'tracks';
+}
+const { rows, kind } = Astro.props;
+const singular = ({ artists: 'artist', albums: 'album', tracks: 'track' })[kind];
+import { archivePath, sitePath } from '../../../lib/site-path.js';
+---
+
+{rows.length ? <ol class="lastfm-chart-list">
+  {rows.map((row) => <li>
+    <span class="lastfm-chart-list__rank">{String(row.rank).padStart(2, '0')}</span>
+    <a href={archivePath(`${kind}/${row.id}/`)}>{row.name}</a>
+    {row.artistName && <span class="lastfm-chart-list__by">{row.artistName}</span>}
+    <span class="lastfm-chart-list__count">{row.playCount.toLocaleString('en')} plays</span>
+  </li>)}
+</ol> : <p class="lastfm-empty">No {singular} rankings are available until scrobbles are imported.</p>}

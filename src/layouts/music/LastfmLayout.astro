@@ -1,0 +1,182 @@
+---
+import '../../styles/music/lastfm.css';
+import archiveIndex from '../../data/music/lastfm/generated/archive-index.json';
+import AccentPalette from '../../components/music/lastfm/AccentPalette.astro';
+import { archivePath, sitePath } from '../../lib/site-path.js';
+
+interface Props {
+  title: string;
+  description: string;
+  active?: string;
+}
+
+const { title, description, active = '' } = Astro.props;
+const since = archiveIndex.coverage?.firstScrobbleUnixSeconds == null
+  ? null
+  : new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(archiveIndex.coverage.firstScrobbleUnixSeconds * 1000));
+const links = [
+  { href: archivePath(''), label: 'Overview', id: 'overview' },
+  { href: archivePath('history/'), label: 'History', id: 'history' },
+  { href: archivePath('artists/'), label: 'Artists', id: 'artists' },
+  { href: archivePath('albums/'), label: 'Albums', id: 'albums' },
+  { href: archivePath('tracks/'), label: 'Tracks', id: 'tracks' },
+  { href: archivePath('loved/'), label: 'Loved tracks', id: 'loved' },
+  { href: archivePath('obsessions/'), label: 'Obsessions', id: 'obsessions' },
+];
+const siteMenuLinks = links;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href={sitePath('favicon.svg')} type="image/svg+xml" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#000000" />
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        let theme = null;
+        try {
+          const shared = localStorage.getItem('site-theme-preference-v1');
+          const legacy = localStorage.getItem('home-theme-preference-v1');
+          const lastfmLegacy = localStorage.getItem('saurbfm-theme-v1');
+          const saved = [shared, legacy, lastfmLegacy].find((value) => value === 'light' || value === 'dark');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+        } catch { /* Fall back to the system appearance. */ }
+        if (!theme) theme = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        root.dataset.lastfmTheme = theme;
+      })();
+    </script>
+    <title>{title} · Saurb.fm · Saurabh</title>
+  </head>
+  <body class="lastfm-page">
+    <div class="lastfm-shell">
+      <header class="lastfm-header">
+        <button class="lastfm-menu-toggle" type="button" aria-controls="lastfm-navigation-drawer" aria-expanded="false" aria-label="Open archive menu" data-lastfm-menu-toggle>
+          <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+            <path class="lastfm-menu-toggle__line lastfm-menu-toggle__line--top" d="M4 7h16" />
+            <path class="lastfm-menu-toggle__line lastfm-menu-toggle__line--middle" d="M4 12h16" />
+            <path class="lastfm-menu-toggle__line lastfm-menu-toggle__line--bottom" d="M4 17h16" />
+            <circle cx="4.5" cy="7" r="2.5" />
+          </svg>
+        </button>
+        <a class="lastfm-wordmark" href={archivePath('')} aria-label="Saurb.fm archive">saurb.fm</a>
+        <a class="lastfm-profile-link" href="https://www.last.fm/user/unfgws" rel="me" aria-label="Open source Last.fm profile">
+          <img src={sitePath('profile.png')} alt="" />
+        </a>
+      </header>
+      <div class="lastfm-drawer-host" data-lastfm-drawer-host>
+        <button class="lastfm-drawer-scrim" type="button" aria-label="Close archive menu" data-lastfm-menu-close tabindex="-1"></button>
+        <aside class="lastfm-drawer" id="lastfm-navigation-drawer" role="dialog" aria-modal="true" aria-label="Saurb.fm archive menu" aria-hidden="true" tabindex="-1" inert>
+          <a class="lastfm-drawer__profile" href="https://www.last.fm/user/unfgws" rel="me">
+            <img src={sitePath('profile.png')} alt="" />
+            <span><strong>unfgws</strong><small>{archiveIndex.coverage?.scrobbleCount.toLocaleString('en') ?? '—'} scrobbles</small></span>
+            <span class="lastfm-drawer__chevron" aria-hidden="true">›</span>
+          </a>
+          <nav class="lastfm-drawer__links" aria-label="Archive navigation">
+            {siteMenuLinks.map((link) => <a href={link.href} aria-current={active === link.id ? 'page' : undefined}>{link.label}<span aria-hidden="true">›</span></a>)}
+          </nav>
+          <a class="lastfm-drawer__source" href="https://www.last.fm/user/unfgws" rel="me">Open Last.fm profile</a>
+        </aside>
+      </div>
+      <div class="lastfm-cover" aria-hidden="true"></div>
+      <section class="lastfm-profile" aria-label="Saurb.fm profile">
+        <div class="lastfm-profile__inner">
+          <img class="lastfm-profile__avatar" src={sitePath('profile.png')} alt="unfgws profile" />
+          <div class="lastfm-profile__copy">
+            <h1>unfgws</h1>
+            <p>Saurabh{since && <> · scrobbling since {since}</>}</p>
+          </div>
+          <div class="lastfm-profile__tools">
+            <button class="lastfm-theme-toggle" type="button" data-lastfm-theme-toggle aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
+              <svg data-theme-icon="moon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M19.4 15.1A8.2 8.2 0 0 1 8.9 4.6 8.4 8.4 0 1 0 19.4 15.1Z" /></svg>
+              <svg data-theme-icon="sun" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="3.6" /><path d="M12 2.5v2.1m0 14.8v2.1M4.5 4.5 6 6m12 12 1.5 1.5M2.5 12h2.1m14.8 0h2.1M4.5 19.5 6 18m12-12 1.5-1.5" /></svg>
+            </button>
+            <AccentPalette />
+          </div>
+        </div>
+      </section>
+      <nav class="lastfm-nav" aria-label="Saurb.fm archive">
+        {links.map((link) => <a href={link.href} aria-current={active === link.id ? 'page' : undefined}>{link.label}</a>)}
+      </nav>
+      <main>
+        <slot />
+      </main>
+      <footer class="lastfm-footer">
+        <span>Archive of <a href="https://www.last.fm/user/unfgws">unfgws</a></span>
+        <span>Source: Last.fm exports and profile captures · Independent archive, not affiliated with Last.fm</span>
+      </footer>
+    </div>
+<script>
+  const themeToggle = document.querySelector<HTMLButtonElement>('[data-lastfm-theme-toggle]');
+  const themeRoot = document.documentElement;
+  const applyTheme = (theme: 'light' | 'dark') => {
+    themeRoot.dataset.lastfmTheme = theme;
+    themeToggle?.setAttribute('aria-pressed', String(theme === 'dark'));
+    themeToggle?.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    themeToggle?.setAttribute('title', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  };
+  applyTheme(themeRoot.dataset.lastfmTheme === 'dark' ? 'dark' : 'light');
+  themeToggle?.addEventListener('click', () => {
+    const theme = themeRoot.dataset.lastfmTheme === 'dark' ? 'light' : 'dark';
+    applyTheme(theme);
+    try {
+      localStorage.setItem('site-theme-preference-v1', theme);
+      localStorage.setItem('home-theme-preference-v1', theme);
+    } catch { /* Keep this choice for the current visit. */ }
+  });
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'site-theme-preference-v1' && (event.newValue === 'light' || event.newValue === 'dark')) {
+      applyTheme(event.newValue);
+    }
+  });
+
+  const toggle = document.querySelector<HTMLButtonElement>('[data-lastfm-menu-toggle]');
+  const host = document.querySelector<HTMLElement>('[data-lastfm-drawer-host]');
+  const drawer = host?.querySelector<HTMLElement>('.lastfm-drawer');
+  let returnFocus: HTMLElement | null = null;
+
+  const setOpen = (open: boolean) => {
+    host?.toggleAttribute('data-open', open);
+    drawer?.toggleAttribute('inert', !open);
+    drawer?.setAttribute('aria-hidden', String(!open));
+    toggle?.setAttribute('aria-expanded', String(open));
+    toggle?.setAttribute('aria-label', open ? 'Close archive menu' : 'Open archive menu');
+    document.body.classList.toggle('lastfm-menu-open', open);
+    if (open) drawer?.focus();
+    else if (returnFocus?.isConnected) returnFocus.focus();
+  };
+
+  toggle?.addEventListener('click', () => {
+    if (host?.hasAttribute('data-open')) setOpen(false);
+    else {
+      returnFocus = toggle;
+      setOpen(true);
+    }
+  });
+  host?.querySelectorAll<HTMLButtonElement>('[data-lastfm-menu-close]').forEach((button) => button.addEventListener('click', () => setOpen(false)));
+  document.addEventListener('keydown', (event) => {
+    if (!host?.hasAttribute('data-open') || !drawer) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setOpen(false);
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = [...drawer.querySelectorAll<HTMLElement>('a, button')].filter((element) => element.getClientRects().length);
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!first || !last) return;
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === drawer)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || document.activeElement === drawer)) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+</script>
+  </body>
+</html>

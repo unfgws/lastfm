@@ -1,0 +1,23 @@
+{
+  "name": "lastfm-archive",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "npm run music:lastfm:generate && astro build",
+    "preview": "astro preview",
+    "android:dev": "node scripts/android-astro.mjs dev",
+    "android:build": "node scripts/android-astro.mjs build",
+    "android:preview": "node scripts/android-astro.mjs preview",
+    "music:lastfm:generate": "node scripts/music/lastfm/generate-archive.mjs",
+    "music:lastfm:import": "node scripts/music/lastfm/import-normalized.mjs",
+    "music:lastfm:parse-scrobbles": "node scripts/music/lastfm/parse-scrobbles.mjs",
+    "music:lastfm:parse-loved-tracks": "node scripts/music/lastfm/parse-loved-tracks.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.3.5"
+  }
+}

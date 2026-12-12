@@ -1,0 +1,16 @@
+---
+interface Props {
+  entity: Record<string, any>;
+  kind: 'artist' | 'album' | 'track';
+}
+const { entity, kind } = Astro.props;
+const label = kind[0].toUpperCase() + kind.slice(1);
+---
+
+<header class="lastfm-entity-header">
+  <p class="lastfm-eyebrow">{label} in this archive</p>
+  <h1>{entity.name}</h1>
+  {entity.artistName && <p>by {entity.artistName}</p>}
+  <p>{entity.playCount.toLocaleString('en')} archived {entity.playCount === 1 ? 'play' : 'plays'}</p>
+  {entity.url && <a class="lastfm-outbound" href={entity.url}>View on Last.fm</a>}
+</header>

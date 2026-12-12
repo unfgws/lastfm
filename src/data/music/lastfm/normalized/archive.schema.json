@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Normalized Last.fm archive",
+  "type": "object",
+  "required": ["schemaVersion", "account", "imports", "scrobbles", "lovedTracks", "conflicts"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "account": { "const": "unfgws" },
+    "imports": { "type": "array", "items": { "type": "object" } },
+    "scrobbles": { "type": "array", "items": { "$ref": "#/$defs/scrobble" } },
+    "lovedTracks": { "type": "array", "items": { "$ref": "#/$defs/lovedTrack" } },
+    "conflicts": { "type": "array", "items": { "type": "object" } }
+  },
+  "$defs": {
+    "entity": {
+      "type": ["object", "null"],
+      "required": ["name", "mbid", "url", "id"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "mbid": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] },
+        "id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "scrobble": {
+      "type": "object",
+      "required": ["id", "identityKey", "metadataKey", "account", "artist", "track", "album", "timestamp", "source"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "identityKey": { "type": "string", "minLength": 1 },
+        "metadataKey": { "type": "string", "minLength": 1 },
+        "account": { "const": "unfgws" },
+        "artist": { "$ref": "#/$defs/entity" },
+        "track": { "$ref": "#/$defs/entity" },
+        "album": { "$ref": "#/$defs/entity" },
+        "timestamp": {
+          "type": "object",
+          "required": ["unixSeconds", "isoUtc", "sourceValue", "quality"],
+          "properties": {
+            "unixSeconds": { "type": ["integer", "null"], "minimum": 0 },
+            "isoUtc": { "type": ["string", "null"] },
+            "sourceValue": { "type": ["string", "number", "null"] },
+            "quality": { "enum": ["exact", "date-only", "unknown"] }
+          }
+        },
+        "source": { "type": "object" }
+      }
+    },
+    "lovedTrack": {
+      "type": "object",
+      "required": ["id", "identityKey", "metadataKey", "account", "artist", "track", "timestamp", "source"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^loved-" },
+        "identityKey": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "metadataKey": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "account": { "const": "unfgws" },
+        "artist": { "$ref": "#/$defs/entity" },
+        "track": { "$ref": "#/$defs/entity" },
+        "timestamp": { "type": "object" },
+        "source": { "type": "object" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

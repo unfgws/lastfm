@@ -1,0 +1,42 @@
+---
+interface Obsession {
+  track: string;
+  artist: string;
+  date: string;
+  dateText: string;
+  scrobbleTrackIds: string[];
+}
+
+interface Props {
+  rows: Obsession[];
+}
+
+import archiveIndex from '../../../data/music/lastfm/generated/archive-index.json';
+
+const { rows } = Astro.props;
+const tracksById = new Map(archiveIndex.entities.tracks.map((track) => [track.id, track]));
+const displayRows = rows.map((row) => ({
+  ...row,
+  matchingTracks: row.scrobbleTrackIds.map((id) => tracksById.get(id)).filter(Boolean),
+}));
+import { archivePath, sitePath } from '../../../lib/site-path.js';
+---
+
+<ol class="lastfm-obsession-list">
+  {displayRows.map((row) => <li>
+    <div class="lastfm-obsession-list__details">
+      {row.matchingTracks.length === 1
+        ? <a class="lastfm-obsession-list__title" href={archivePath(`tracks/${row.matchingTracks[0].id}/`)}>{row.track}</a>
+        : <span class="lastfm-obsession-list__title">{row.track}</span>}
+      <span class="lastfm-obsession-list__artist">{row.artist}</span>
+      <time class="lastfm-obsession-list__date" datetime={row.date}>{row.dateText}</time>
+      {row.matchingTracks.length > 0
+        ? <div class="lastfm-obsession-list__matches" aria-label="Matching archived scrobbles">
+            {row.matchingTracks.map((track) => <a href={archivePath(`tracks/${track.id}/`)}>
+              {row.matchingTracks.length > 1 ? `${track.name} · ${track.artistName} · ` : ''}{track.playCount} {track.playCount === 1 ? 'scrobble' : 'scrobbles'}
+            </a>)}
+          </div>
+        : <span class="lastfm-obsession-list__no-match">No matching scrobbles in this archive</span>}
+    </div>
+  </li>)}
+</ol>

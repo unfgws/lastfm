@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Normalized Last.fm loved-tracks import envelope v1",
+  "type": "object",
+  "required": ["contract", "account", "lovedTracks"],
+  "properties": {
+    "contract": { "const": "lastfm-loved-tracks-v1" },
+    "account": { "const": "unfgws" },
+    "source": { "type": "object" },
+    "semantics": { "const": "loved-track; date is when the track was loved, not a scrobble timestamp" },
+    "lovedTracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["artist", "track", "timestamp", "sourceValues"],
+        "properties": {
+          "artist": { "$ref": "import-envelope.schema.json#/$defs/entity" },
+          "track": { "$ref": "import-envelope.schema.json#/$defs/entity" },
+          "timestamp": {
+            "type": "object",
+            "required": ["unixSeconds", "isoUtc", "sourceValue", "quality"],
+            "properties": {
+              "unixSeconds": { "type": "integer", "minimum": 0 },
+              "isoUtc": { "type": "string", "format": "date-time" },
+              "sourceValue": { "type": "string" },
+              "sourceText": { "type": ["string", "null"] },
+              "quality": { "const": "exact" }
+            }
+          },
+          "sourceValues": { "type": "object" },
+          "artwork": { "type": "array" },
+          "streamable": { "type": "object" },
+          "source": { "type": "object" }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": false
+}

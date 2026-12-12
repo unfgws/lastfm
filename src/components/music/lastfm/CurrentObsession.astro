@@ -1,0 +1,31 @@
+---
+interface Props {
+  row: {
+    track: string;
+    artist: string;
+    date: string;
+    dateText: string;
+    scrobbleTrackIds: string[];
+  };
+}
+
+import archiveIndex from '../../../data/music/lastfm/generated/archive-index.json';
+
+const { row } = Astro.props;
+const matchingTracks = row.scrobbleTrackIds
+  .map((id) => archiveIndex.entities.tracks.find((track) => track.id === id))
+  .filter(Boolean);
+const trackHref = matchingTracks.length === 1
+  ? archivePath(`tracks/${matchingTracks[0].id}/`)
+  : archivePath('obsessions/');
+import { archivePath, sitePath } from '../../../lib/site-path.js';
+---
+
+<section class="lastfm-current-obsession" aria-label="Current obsession">
+  <div class="lastfm-current-obsession__copy">
+    <p class="lastfm-eyebrow">Current obsession</p>
+    <h2><a href={trackHref}>{row.track}</a></h2>
+    <p class="lastfm-current-obsession__artist">{row.artist}<span aria-hidden="true"> · </span><time datetime={row.date}>{row.dateText}</time></p>
+  </div>
+  <a class="lastfm-current-obsession__all" href={archivePath('obsessions/')}>All obsessions</a>
+</section>

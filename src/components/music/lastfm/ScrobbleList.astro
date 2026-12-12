@@ -1,0 +1,45 @@
+---
+import archiveIndex from '../../../data/music/lastfm/generated/archive-index.json';
+import LovedHeart from './LovedHeart.astro';
+
+interface Props {
+  records: Array<Record<string, any>>;
+  emptyText?: string;
+  groupByDay?: boolean;
+}
+const { records, emptyText = 'No archived scrobbles are available for this view yet.', groupByDay = true } = Astro.props;
+const lovedTrackIds = new Set(archiveIndex.lovedTracks.map((event) => event.track.id));
+const when = (timestamp: Record<string, any>) => timestamp.unixSeconds == null
+  ? 'Date unavailable'
+  : `${new Intl.DateTimeFormat('en', { dateStyle: groupByDay ? undefined : 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(timestamp.unixSeconds * 1000))} UTC`;
+const groups = [];
+for (const record of records) {
+  const seconds = record.timestamp.unixSeconds;
+  const key = seconds === null ? 'unknown' : new Date(seconds * 1000).toISOString().slice(0, 10);
+  let group = groups.find((candidate) => candidate.key === key);
+  if (!group) {
+    group = { key, records: [] };
+    groups.push(group);
+  }
+  group.records.push(record);
+}
+const displayGroups = groupByDay ? groups : [{ key: 'recent', records }];
+import { archivePath, sitePath } from '../../../lib/site-path.js';
+---
+
+{records.length ? displayGroups.map((group) => <section class:list={['lastfm-scrobble-day', !groupByDay && 'lastfm-scrobble-day--recent']} aria-label={group.key === 'unknown' ? 'Date unavailable' : group.key === 'recent' ? 'Recent scrobbles' : group.key}>
+  {groupByDay && <h2>{group.key === 'unknown' ? 'Date unavailable' : new Intl.DateTimeFormat('en', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(`${group.key}T00:00:00Z`))}</h2>}
+  <ol class="lastfm-scrobbles">
+    {group.records.map((record) => <li class="lastfm-scrobble">
+      <div class="lastfm-scrobble__content">
+        <div class="lastfm-scrobble__title-line">
+        <a class="lastfm-scrobble__track" href={archivePath(`tracks/${record.track.id}/`)}>{record.track.name}</a>
+        {lovedTrackIds.has(record.track.id) && <LovedHeart />}
+        </div>
+        <a class="lastfm-scrobble__artist" href={archivePath(`artists/${record.artist.id}/`)}>{record.artist.name}</a>
+        <time class="lastfm-scrobble__time" datetime={record.timestamp.isoUtc ?? undefined}>{when(record.timestamp)}</time>
+        {groupByDay && record.album && <span class="lastfm-scrobble__album">Album: <a href={archivePath(`albums/${record.album.id}/`)}>{record.album.name}</a></span>}
+      </div>
+    </li>)}
+  </ol>
+</section>) : <p class="lastfm-empty">{emptyText}</p>}

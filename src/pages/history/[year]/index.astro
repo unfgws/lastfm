@@ -1,0 +1,23 @@
+---
+import LastfmLayout from '@/layouts/music/LastfmLayout.astro';
+import CoverageNotice from '@/components/music/lastfm/CoverageNotice.astro';
+import ScrobbleList from '@/components/music/lastfm/ScrobbleList.astro';
+import archive from '@/data/music/lastfm/normalized/archive.json';
+import archiveIndex from '@/data/music/lastfm/generated/archive-index.json';
+
+export function getStaticPaths() {
+  return archiveIndex.years.map((year) => ({ params: { year: String(year) }, props: { year } }));
+}
+const { year } = Astro.props;
+const records = archive.scrobbles.filter((row) => row.timestamp.unixSeconds !== null && new Date(row.timestamp.unixSeconds * 1000).getUTCFullYear() === year);
+import { archivePath, sitePath } from '../../../lib/site-path.js';
+---
+
+<LastfmLayout title={`${year} history`} description={`Archived Last.fm scrobbles from ${year} for unfgws.`} active="history">
+  <section class="lastfm-intro"><p class="lastfm-eyebrow">Listening history</p><h1>{year}</h1><p>{records.length.toLocaleString('en')} archived records in this calendar year.</p></section>
+  <CoverageNotice coverage={archiveIndex.coverage} />
+  <nav class="lastfm-periods" aria-label={`${year} months`}>
+    {archiveIndex.months.filter((item) => item.year === year).map((item) => <a href={archivePath(`history/${year}/${item.month}/`)}>{item.month} · {item.count.toLocaleString('en')} plays</a>)}
+  </nav>
+  <ScrobbleList records={records} />
+</LastfmLayout>

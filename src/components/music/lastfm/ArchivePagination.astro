@@ -1,0 +1,17 @@
+---
+interface Props {
+  page: number;
+  pageCount: number;
+  base?: string;
+}
+import { archivePath } from '../../../lib/site-path.js';
+
+const { page, pageCount, base = 'history/' } = Astro.props;
+const href = (number: number) => archivePath(number === 1 ? base : `${base}page/${number}/`);
+---
+
+{pageCount > 1 && <nav class="lastfm-pagination" aria-label="Scrobble history pages">
+  {page > 1 && <a href={href(page - 1)}>Newer records</a>}
+  <span>Page {page} of {pageCount}</span>
+  {page < pageCount && <a href={href(page + 1)}>Older records</a>}
+</nav>}

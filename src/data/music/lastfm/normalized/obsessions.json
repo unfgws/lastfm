@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "account": "unfgws",
+  "source": {
+    "type": "profile-screenshot-transcription",
+    "filename": "Screenshot_20261030-094716.jpg",
+    "capturedOn": "2026-10-30",
+    "recordCount": 12
+  },
+  "obsessions": [
+    { "track": "Runaway", "artist": "Kanye West", "date": "2026-10-29", "dateText": "Oct. 29, 2026", "scrobbleTrackIds": ["track-da35996f9e5dd52cf7fa", "track-bc14a454f71e8eee03a4"] },
+    { "track": "Hey Mama", "artist": "Kanye West", "date": "2026-10-11", "dateText": "Oct. 11, 2026", "scrobbleTrackIds": ["track-16cb94762796a06b6cbd"] },
+    { "track": "PRIDE.", "artist": "Kendrick Lamar", "date": "2026-09-17", "dateText": "Sept. 17, 2026", "scrobbleTrackIds": ["track-56fe7ae74d67e687cad6"] },
+    { "track": "The Argus", "artist": "Ween", "date": "2026-08-20", "dateText": "Aug. 20, 2026", "scrobbleTrackIds": ["track-d20c5170bca1ce128041"] },
+    { "track": "Khat", "artist": "Navjot Ahuja", "date": "2026-08-13", "dateText": "Aug. 13, 2026", "scrobbleTrackIds": ["track-6b8ebe827dc2a80f9643"] },
+    { "track": "All the Things She Said", "artist": "t.A.T.u.", "date": "2026-08-12", "dateText": "Aug. 12, 2026", "scrobbleTrackIds": ["track-76eabcdc931e457e86b2"] },
+    { "track": "Don't Stop", "artist": "Fleetwood Mac", "date": "2026-08-11", "dateText": "Aug. 11, 2026", "scrobbleTrackIds": ["track-418a7ce91bd824feef93"] },
+    { "track": "Lover, You Should've Come Over", "artist": "Jeff Buckley", "date": "2026-08-06", "dateText": "Aug. 6, 2026", "scrobbleTrackIds": ["track-69b12e16e8ab4a4ed1d3"] },
+    { "track": "Disappointment (feat. Rxseboy)", "artist": "Sarcastic Sounds", "date": "2026-08-05", "dateText": "Aug. 5, 2026", "scrobbleTrackIds": [] },
+    { "track": "Dance With the Devil", "artist": "Immortal Technique", "date": "2026-08-04", "dateText": "Aug. 4, 2026", "scrobbleTrackIds": ["track-c7a7e6f81c9af5191083"] },
+    { "track": "Champion", "artist": "Kanye West", "date": "2026-08-03", "dateText": "Aug. 3, 2026", "scrobbleTrackIds": ["track-e14f5c293085793c527e"] },
+    { "track": "LET THE WORLD BURN", "artist": "Chris Grey", "date": "2026-07-30", "dateText": "July 30, 2026", "scrobbleTrackIds": ["track-c62b473d93bc778725d1"] }
+  ]
+}

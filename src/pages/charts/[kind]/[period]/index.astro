@@ -1,0 +1,28 @@
+---
+import LastfmLayout from '@/layouts/music/LastfmLayout.astro';
+import CoverageNotice from '@/components/music/lastfm/CoverageNotice.astro';
+import ChartList from '@/components/music/lastfm/ChartList.astro';
+import archiveIndex from '@/data/music/lastfm/generated/archive-index.json';
+import { supportedChartPeriods } from '@/lib/music/lastfm/archive.js';
+
+export function getStaticPaths() {
+  const kinds = ['artists', 'albums', 'tracks'];
+  return kinds.flatMap((kind) => archiveIndex.periods.map((period) => ({ params: { kind, period }, props: { kind, period } })));
+}
+const { kind, period } = Astro.props;
+const title = ({ artists: 'Top artists', albums: 'Top albums', tracks: 'Top tracks' })[kind];
+const ranking = archiveIndex.charts[period]?.[kind];
+const periodLabel = supportedChartPeriods.find((item) => item.id === period)?.label ?? period;
+const fmtDate = (seconds) => seconds === null || seconds === undefined ? '' : new Date(seconds * 1000).toISOString().slice(0, 10);
+import { archivePath, sitePath } from '../../../../lib/site-path.js';
+---
+
+<LastfmLayout title={`${title} · ${periodLabel}`} description={`${title} in the archived Last.fm data for unfgws.`} active={kind}>
+  <section class="lastfm-intro"><p class="lastfm-eyebrow">Archive charts</p><h1>{title}</h1><p>{periodLabel}{ranking?.toUnixSeconds !== null && ranking?.toUnixSeconds !== undefined ? ` · ending ${fmtDate(ranking.toUnixSeconds)} UTC` : ''}</p></section>
+  <nav class="lastfm-periods" aria-label="Chart period">
+    {supportedChartPeriods.filter((item) => archiveIndex.periods.includes(item.id)).map((item) => <a href={archivePath(`charts/${kind}/${item.id}/`)} aria-current={period === item.id ? 'page' : undefined}>{item.label}</a>)}
+  </nav>
+  <CoverageNotice coverage={archiveIndex.coverage} />
+  {ranking?.scope === 'archived-records' && <p class="lastfm-chart-scope">Rankings count records present in this archive. They may not equal Last.fm totals when export coverage is partial.</p>}
+  <ChartList kind={kind} rows={ranking?.rankings ?? []} />
+</LastfmLayout>

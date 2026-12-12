@@ -1,0 +1,63 @@
+<details class="lastfm-accent-control" data-lastfm-accent-control>
+  <summary class="lastfm-accent-trigger" aria-label="Change page accent color" title="Change accent color">
+    <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M12 3a9 9 0 1 0 0 18h1.1a2 2 0 0 0 1.25-3.56 1.55 1.55 0 0 1 .96-2.76H17a4 4 0 0 0 4-4c0-4.25-4.03-7.68-9-7.68Z" /><circle cx="7.5" cy="11" r=".8" /><circle cx="10.5" cy="7.5" r=".8" /><circle cx="15" cy="8" r=".8" /></svg>
+  </summary>
+  <div class="lastfm-accent-panel" aria-label="Accent color options">
+    <p>Page accent</p>
+    <div class="lastfm-accent-swatches">
+      <button type="button" data-lastfm-accent-choice="#d51026" style="--swatch-color:#d51026" aria-label="Last.fm red" title="Last.fm red" aria-pressed="true"></button>
+      <button type="button" data-lastfm-accent-choice="#4285f4" style="--swatch-color:#4285f4" aria-label="Docs blue" title="Docs blue" aria-pressed="false"></button>
+      <button type="button" data-lastfm-accent-choice="#d6a800" style="--swatch-color:#d6a800" aria-label="Notes yellow" title="Notes yellow" aria-pressed="false"></button>
+      <button type="button" data-lastfm-accent-choice="#d94f70" style="--swatch-color:#d94f70" aria-label="Rose red" title="Rose red" aria-pressed="false"></button>
+      <button type="button" data-lastfm-accent-choice="#668b72" style="--swatch-color:#668b72" aria-label="Sage green" title="Sage green" aria-pressed="false"></button>
+      <button type="button" data-lastfm-accent-choice="#8064b0" style="--swatch-color:#8064b0" aria-label="Violet" title="Violet" aria-pressed="false"></button>
+    </div>
+    <label class="lastfm-accent-custom">Custom <input type="color" value="#d51026" aria-label="Choose a custom accent color" data-lastfm-accent-custom /></label>
+  </div>
+</details>
+
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    const controls = [...document.querySelectorAll('[data-lastfm-accent-control]')];
+    if (!controls.length) return;
+    const storageKey = 'saurbfm-accent-v1';
+    const validHex = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+    const defaultAccent = '#d51026';
+    const sync = (value) => {
+      const accent = validHex(value) ? value.toLowerCase() : defaultAccent;
+      root.style.setProperty('--lastfm-accent', accent);
+      controls.forEach((control) => {
+        const input = control.querySelector('[data-lastfm-accent-custom]');
+        if (input instanceof HTMLInputElement) input.value = accent;
+        control.querySelectorAll('[data-lastfm-accent-choice]').forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.lastfmAccentChoice === accent));
+        });
+      });
+    };
+    let saved = defaultAccent;
+    try { saved = localStorage.getItem(storageKey) || defaultAccent; } catch { /* Use the default accent. */ }
+    sync(saved);
+    controls.forEach((control) => {
+      if (control.dataset.ready) return;
+      control.querySelectorAll('[data-lastfm-accent-choice]').forEach((button) => button.addEventListener('click', () => {
+        const accent = button.dataset.lastfmAccentChoice;
+        sync(accent);
+        try { localStorage.setItem(storageKey, accent); } catch { /* Keep the current selection for this visit. */ }
+      }));
+      const input = control.querySelector('[data-lastfm-accent-custom]');
+      input?.addEventListener('input', () => {
+        if (!(input instanceof HTMLInputElement) || !validHex(input.value)) return;
+        sync(input.value);
+        try { localStorage.setItem(storageKey, input.value.toLowerCase()); } catch { /* Keep the current selection for this visit. */ }
+      });
+      control.dataset.ready = 'true';
+    });
+    if (!root.dataset.lastfmAccentStorageReady) {
+      window.addEventListener('storage', (event) => {
+        if (event.key === storageKey) sync(event.newValue || defaultAccent);
+      });
+      root.dataset.lastfmAccentStorageReady = 'true';
+    }
+  })();
+</script>

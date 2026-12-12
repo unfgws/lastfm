@@ -1,0 +1,13 @@
+---
+import LastfmLayout from '@/layouts/music/LastfmLayout.astro';
+import CoverageNotice from '@/components/music/lastfm/CoverageNotice.astro';
+import LovedTrackList from '@/components/music/lastfm/LovedTrackList.astro';
+import archiveIndex from '@/data/music/lastfm/generated/archive-index.json';
+---
+
+<LastfmLayout title="Loved tracks" description="Loved tracks from the Last.fm archive for unfgws." active="loved">
+  <section class="lastfm-intro"><p class="lastfm-eyebrow">Profile library</p><h1>Loved tracks</h1></section>
+  <CoverageNotice coverage={archiveIndex.coverage} />
+  <p class="lastfm-archive-count">{archiveIndex.lovedTrackCount.toLocaleString('en')} archived loved-track events</p>
+  <LovedTrackList rows={archiveIndex.lovedTracks} />
+</LastfmLayout>

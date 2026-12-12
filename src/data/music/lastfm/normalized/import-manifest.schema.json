@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Last.fm archive import entry",
+  "type": "object",
+  "required": ["id", "filename", "importedAt", "contract", "declaredCoverage", "sourceRecordCount", "addedCount", "duplicateCount", "conflictCount", "status"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "filename": { "type": ["string", "null"] },
+    "importedAt": { "type": "string", "format": "date-time" },
+    "contract": { "enum": ["lastfm-normalized-v1", "lastfm-loved-tracks-v1"] },
+    "sourceName": { "type": ["string", "null"] },
+    "sourceVersion": { "type": ["string", "null"] },
+    "declaredCoverage": { "type": "object" },
+    "sourceRecordCount": { "type": "integer", "minimum": 0 },
+    "sourceCounts": {
+      "type": "object",
+      "required": ["scrobbles", "lovedTracks"],
+      "properties": {
+        "scrobbles": { "type": "integer", "minimum": 0 },
+        "lovedTracks": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "addedCount": { "type": "integer", "minimum": 0 },
+    "duplicateCount": { "type": "integer", "minimum": 0 },
+    "conflictCount": { "type": "integer", "minimum": 0 },
+    "status": { "enum": ["accepted", "needs-review"] }
+  },
+  "additionalProperties": false
+}

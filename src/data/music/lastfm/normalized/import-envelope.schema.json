@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Last.fm normalized import envelope v1",
+  "description": "Adapter output contract. This is not a guessed schema for a Last.fm export.",
+  "type": "object",
+  "required": ["contract", "account", "scrobbles"],
+  "properties": {
+    "contract": { "const": "lastfm-normalized-v1" },
+    "account": { "const": "unfgws" },
+    "source": {
+      "type": "object",
+      "properties": { "name": { "type": "string" }, "version": { "type": "string" } },
+      "additionalProperties": true
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "completeness": { "enum": ["complete", "partial", "unknown"] },
+        "fromUnixSeconds": { "type": ["integer", "null"], "minimum": 0 },
+        "toUnixSeconds": { "type": ["integer", "null"], "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "scrobbles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["artist", "track", "timestamp"],
+        "properties": {
+          "artist": { "$ref": "#/$defs/entity" },
+          "track": { "$ref": "#/$defs/entity" },
+          "album": { "oneOf": [{ "$ref": "#/$defs/entity" }, { "type": "null" }] },
+          "sourceEventId": { "type": ["string", "null"] },
+          "timestamp": {
+            "type": "object",
+            "required": ["unixSeconds", "sourceValue", "quality"],
+            "properties": {
+              "unixSeconds": { "type": ["integer", "null"], "minimum": 0 },
+              "sourceValue": { "type": ["string", "number", "null"] },
+              "quality": { "enum": ["exact", "date-only", "unknown"] }
+            },
+            "additionalProperties": true
+          },
+          "source": { "type": "object" }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "$defs": {
+    "entity": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "mbid": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,101 @@
+---
+import { sitePath } from '../../../lib/site-path.js';
+---
+
+<section class="lastfm-live-listening" aria-label="Recent listening activity" data-lastfm-live-card>
+  <span class="lastfm-live-listening__artwork" aria-hidden="true">
+    <span data-lastfm-art-placeholder>♫</span>
+    <img data-lastfm-artwork alt="" width="160" height="160" hidden />
+  </span>
+  <div class="lastfm-live-listening__details" aria-live="polite">
+    <p class="lastfm-live-listening__status" data-lastfm-status>Loading listening activity</p>
+    <div class="lastfm-live-listening__providers"><a class="music-provider-icon music-provider-icon--lastfm" href="https://www.last.fm/user/unfgws" target="_blank" rel="noopener noreferrer" aria-label="Last.fm profile" title="Last.fm"><img src={sitePath('home/icons/lastdotfm.svg')} alt="" width="16" height="16" /></a><a class="music-provider-icon music-provider-icon--listenbrainz" data-listenbrainz-icon href="https://listenbrainz.org/user/unfgws/" target="_blank" rel="noopener noreferrer" aria-label="ListenBrainz profile" title="ListenBrainz"><img src={sitePath('home/icons/listenbrainz.svg')} alt="" width="16" height="16" /></a></div>
+    <h2><a href="https://listenbrainz.org/user/unfgws/" data-lastfm-track>Checking ListenBrainz…</a></h2>
+    <p class="lastfm-live-listening__artist"><a href="https://listenbrainz.org/user/unfgws/" data-lastfm-artist>unfgws</a></p>
+    <p class="lastfm-live-listening__album" data-lastfm-album-row hidden><a href="https://listenbrainz.org/user/unfgws/" data-lastfm-album></a></p>
+    <time class="lastfm-live-listening__time" data-lastfm-time hidden></time>
+  </div>
+  <a class="lastfm-live-listening__profile" href="https://www.last.fm/user/unfgws" target="_blank" rel="noopener noreferrer">Last.fm profile</a>
+</section>
+
+<script is:inline src={sitePath('home/listenbrainz.js?v=1')}></script>
+<script is:inline>
+  (() => {
+    const card = document.querySelector('[data-lastfm-live-card]');
+    if (!card) return;
+
+    const status = card.querySelector('[data-lastfm-status]');
+    const title = card.querySelector('[data-lastfm-track]');
+    const artist = card.querySelector('[data-lastfm-artist]');
+    const albumRow = card.querySelector('[data-lastfm-album-row]');
+    const album = card.querySelector('[data-lastfm-album]');
+    const time = card.querySelector('[data-lastfm-time]');
+    const artwork = card.querySelector('[data-lastfm-artwork]');
+    const placeholder = card.querySelector('[data-lastfm-art-placeholder]');
+    let hasLoadedTrack = false;
+    let artworkCandidates = [];
+    let artworkIndex = 0;
+    const unavailable = () => {
+      status.textContent = 'LISTENING ACTIVITY UNAVAILABLE';
+      title.textContent = 'Visit my ListenBrainz profile';
+      title.href = 'https://listenbrainz.org/user/unfgws/';
+      artist.textContent = 'unfgws';
+      artist.href = 'https://listenbrainz.org/user/unfgws/';
+      albumRow.hidden = true;
+      time.hidden = true;
+      artwork.hidden = true;
+      placeholder.hidden = false;
+    };
+
+    artwork.addEventListener('error', () => {
+      artworkIndex += 1;
+      const next = artworkCandidates[artworkIndex];
+      if (next) { artwork.src = next; return; }
+      artwork.hidden = true;
+      placeholder.hidden = false;
+    });
+
+    const refresh = async () => {
+      try {
+        const track = await window.UNFGWS_LISTENBRAINZ.fetch();
+        hasLoadedTrack = true;
+        status.textContent = track.nowPlaying ? 'CURRENTLY LISTENING' : 'LAST PLAYED';
+        title.textContent = track.trackName;
+        title.href = track.trackUrl;
+        artist.textContent = track.artistName;
+        artist.href = track.artistUrl;
+        album.textContent = track.albumName;
+        album.href = track.albumUrl;
+        albumRow.hidden = !track.albumName;
+
+        if (!track.nowPlaying && track.scrobbleTimestamp) {
+          const playedAt = new Date(track.scrobbleTimestamp);
+          time.dateTime = playedAt.toISOString();
+          time.textContent = `Played ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(playedAt)}`;
+          time.hidden = false;
+        } else {
+          time.hidden = true;
+        }
+
+        artworkCandidates = Array.isArray(track.imageCandidates) && track.imageCandidates.length ? track.imageCandidates : (track.imageUrl ? [track.imageUrl] : []);
+        artworkIndex = 0;
+        if (artworkCandidates.length) {
+          const artworkUrl = artworkCandidates[0];
+          artwork.alt = track.albumName ? `Cover art for ${track.albumName}` : `Cover art for ${track.trackName}`;
+          artwork.src = artworkUrl;
+          artwork.hidden = false;
+          placeholder.hidden = true;
+        } else {
+          artwork.removeAttribute('src');
+          artwork.hidden = true;
+          placeholder.hidden = false;
+        }
+      } catch {
+        if (!hasLoadedTrack) unavailable();
+      }
+    };
+
+    refresh();
+    window.setInterval(refresh, 30000);
+  })();
+</script>

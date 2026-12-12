@@ -1,0 +1,27 @@
+---
+import LovedHeart from './LovedHeart.astro';
+import { archivePath } from '../../../lib/site-path.js';
+
+interface Props {
+  rows: Array<Record<string, any>>;
+}
+const { rows } = Astro.props;
+const when = (isoUtc: string) => new Intl.DateTimeFormat('en', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'UTC',
+}).format(new Date(isoUtc));
+---
+
+{rows.length ? <ol class="lastfm-loved-list">
+  {rows.map((row) => <li>
+    <div class="lastfm-loved-list__details">
+      <div class="lastfm-loved-list__title-line">
+        {row.archiveTrackHref ? <a class="lastfm-loved-list__title" href={archivePath(row.archiveTrackHref)}>{row.track.name}</a> : row.lastfmUrl ? <a class="lastfm-loved-list__title" href={row.lastfmUrl} rel="noreferrer">{row.track.name}</a> : <span class="lastfm-loved-list__title">{row.track.name}</span>}
+        <LovedHeart />
+      </div>
+      <span class="lastfm-loved-list__by">{row.artist.name}</span>
+      <time class="lastfm-loved-list__time" datetime={row.timestamp.isoUtc}>{when(row.timestamp.isoUtc)} UTC</time>
+    </div>
+  </li>)}
+</ol> : <p class="lastfm-empty">No loved-track events are available.</p>}

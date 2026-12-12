@@ -1,0 +1,14 @@
+---
+import LastfmLayout from '@/layouts/music/LastfmLayout.astro';
+import ObsessionList from '@/components/music/lastfm/ObsessionList.astro';
+import obsessionArchive from '@/data/music/lastfm/normalized/obsessions.json';
+---
+
+<LastfmLayout title="Obsessions" description="Past Last.fm obsessions archived for unfgws." active="obsessions">
+  <section class="lastfm-intro">
+    <p class="lastfm-eyebrow">Profile archive</p>
+    <h1>Obsessions</h1>
+  </section>
+  <p class="lastfm-archive-count">{obsessionArchive.obsessions.length} archived obsessions · Captured 30 Oct 2026</p>
+  <ObsessionList rows={obsessionArchive.obsessions} />
+</LastfmLayout>
