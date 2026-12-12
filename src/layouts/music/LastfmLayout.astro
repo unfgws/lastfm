@@ -22,7 +22,12 @@ const links = [
   { href: archivePath('loved/'), label: 'Loved tracks', id: 'loved' },
   { href: archivePath('obsessions/'), label: 'Obsessions', id: 'obsessions' },
 ];
-const siteMenuLinks = links;
+const siteMenuLinks = [
+  { href: 'https://unfgws.pages.dev/', label: 'Website' },
+  { href: 'https://unfgws.pages.dev/music/', label: 'Music' },
+  { href: 'https://addme-saurb.pages.dev/', label: 'Add me' },
+  { href: 'https://github.com/unfgws', label: 'GitHub' },
+];
 ---
 
 <!doctype html>
@@ -49,7 +54,7 @@ const siteMenuLinks = links;
         root.dataset.lastfmTheme = theme;
       })();
     </script>
-    <title>{title} · Saurb.fm · Saurabh</title>
+    <title>{title} · Saurb.fm · SЯBH</title>
   </head>
   <body class="lastfm-page">
     <div class="lastfm-shell">
@@ -62,7 +67,7 @@ const siteMenuLinks = links;
             <circle cx="4.5" cy="7" r="2.5" />
           </svg>
         </button>
-        <a class="lastfm-wordmark" href={archivePath('')} aria-label="Saurb.fm archive">saurb.fm</a>
+        <a class="lastfm-wordmark" href={archivePath('')} aria-label="SЯBH.fm archive">S<span class="lastfm-wordmark__initials"><span class="lastfm-wordmark__cyrillic">Я</span>BH</span>.fm</a>
         <a class="lastfm-profile-link" href="https://www.last.fm/user/unfgws" rel="me" aria-label="Open source Last.fm profile">
           <img src={sitePath('profile.png')} alt="" />
         </a>
@@ -81,20 +86,23 @@ const siteMenuLinks = links;
           <a class="lastfm-drawer__source" href="https://www.last.fm/user/unfgws" rel="me">Open Last.fm profile</a>
         </aside>
       </div>
-      <div class="lastfm-cover" aria-hidden="true"></div>
+      <div class="lastfm-cover" aria-label="Profile banner">
+        <div class="lastfm-cover__tools">
+          <button class="lastfm-theme-toggle" type="button" data-lastfm-theme-toggle aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
+            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+              <path class="lastfm-theme-toggle__half" d="M12 3a9 9 0 0 0 0 18V3Z" />
+              <circle cx="12" cy="12" r="9" />
+            </svg>
+          </button>
+          <AccentPalette />
+        </div>
+      </div>
       <section class="lastfm-profile" aria-label="Saurb.fm profile">
         <div class="lastfm-profile__inner">
           <img class="lastfm-profile__avatar" src={sitePath('profile.png')} alt="unfgws profile" />
           <div class="lastfm-profile__copy">
             <h1>unfgws</h1>
-            <p>Saurabh{since && <> · scrobbling since {since}</>}</p>
-          </div>
-          <div class="lastfm-profile__tools">
-            <button class="lastfm-theme-toggle" type="button" data-lastfm-theme-toggle aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
-              <svg data-theme-icon="moon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M19.4 15.1A8.2 8.2 0 0 1 8.9 4.6 8.4 8.4 0 1 0 19.4 15.1Z" /></svg>
-              <svg data-theme-icon="sun" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="3.6" /><path d="M12 2.5v2.1m0 14.8v2.1M4.5 4.5 6 6m12 12 1.5 1.5M2.5 12h2.1m14.8 0h2.1M4.5 19.5 6 18m12-12 1.5-1.5" /></svg>
-            </button>
-            <AccentPalette />
+            <p>SЯBH{since && <> · scrobbling since {since}</>}</p>
           </div>
         </div>
       </section>
@@ -104,10 +112,10 @@ const siteMenuLinks = links;
       <main>
         <slot />
       </main>
-      <footer class="lastfm-footer">
+      {active === 'overview' && <footer class="lastfm-footer">
         <span>Archive of <a href="https://www.last.fm/user/unfgws">unfgws</a></span>
         <span>Source: Last.fm exports and profile captures · Independent archive, not affiliated with Last.fm</span>
-      </footer>
+      </footer>}
     </div>
 <script>
   const themeToggle = document.querySelector<HTMLButtonElement>('[data-lastfm-theme-toggle]');

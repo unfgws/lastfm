@@ -17,6 +17,6 @@ const records = selectHistoryPage(archive, page, archiveIndex.historyPageSize);
 <LastfmLayout title={`Listening history · page ${page}`} description={`Archived Last.fm scrobbles, page ${page}, for unfgws.`} active="history">
   <section class="lastfm-intro"><p class="lastfm-eyebrow">Listening history</p><h1>Scrobbles · {page}</h1></section>
   <CoverageNotice coverage={archiveIndex.coverage} />
-  <ScrobbleList records={records} />
+  <ScrobbleList records={records} numbered numberStart={archiveIndex.coverage.scrobbleCount - (page - 1) * archiveIndex.historyPageSize} numberStep={-1} />
   <ArchivePagination page={page} pageCount={archiveIndex.historyPageCount} />
 </LastfmLayout>

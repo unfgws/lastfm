@@ -20,7 +20,7 @@ const when = (isoUtc: string) => new Intl.DateTimeFormat('en', {
         {row.archiveTrackHref ? <a class="lastfm-loved-list__title" href={archivePath(row.archiveTrackHref)}>{row.track.name}</a> : row.lastfmUrl ? <a class="lastfm-loved-list__title" href={row.lastfmUrl} rel="noreferrer">{row.track.name}</a> : <span class="lastfm-loved-list__title">{row.track.name}</span>}
         <LovedHeart />
       </div>
-      <span class="lastfm-loved-list__by">{row.artist.name}</span>
+      <a class="lastfm-loved-list__by" href={archivePath(`artists/${row.artist.id}/`)}>{row.artist.name}</a>
       <time class="lastfm-loved-list__time" datetime={row.timestamp.isoUtc}>{when(row.timestamp.isoUtc)} UTC</time>
     </div>
   </li>)}

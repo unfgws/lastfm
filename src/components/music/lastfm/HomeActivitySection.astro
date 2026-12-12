@@ -1,0 +1,127 @@
+---
+import ScrobbleList from './ScrobbleList.astro';
+import LovedTrackList from './LovedTrackList.astro';
+import { archivePath } from '../../../lib/site-path.js';
+
+interface Props {
+  kind: 'recent' | 'loved';
+  archiveIndex: Record<string, any>;
+}
+
+const { kind, archiveIndex } = Astro.props;
+const title = kind === 'recent' ? 'Recent tracks' : 'Loved tracks';
+const periods = [
+  { id: 'overall', label: 'All time' },
+  { id: '7day', label: 'Last 7 days' },
+  { id: '30day', label: 'Last 30 days' },
+  { id: '90day', label: 'Last 90 days' },
+  { id: '180day', label: 'Last 180 days' },
+  { id: '365day', label: 'Last 365 days' },
+];
+const latest = archiveIndex.coverage?.lastScrobbleUnixSeconds ?? 0;
+const periodDays = { '7day': 7, '30day': 30, '90day': 90, '180day': 180, '365day': 365 };
+const itemsByPeriod = Object.fromEntries(periods.map(({ id }) => {
+  if (kind === 'recent') {
+    const rows = archiveIndex.recentScrobblesByPeriod?.[id] ?? archiveIndex.recentScrobbles;
+    return [id, rows.map((row) => ({ track: { id: row.track.id, name: row.track.name }, artist: { id: row.artist.id, name: row.artist.name }, timestamp: { unixSeconds: row.timestamp.unixSeconds, isoUtc: row.timestamp.isoUtc } }))];
+  }
+  const cutoff = periodDays[id] ? latest - periodDays[id] * 86400 : null;
+  return [id, archiveIndex.lovedTracks.filter((event) => cutoff === null || event.timestamp.unixSeconds >= cutoff).slice(0, 50).map((event) => ({ track: { id: event.track.id, name: event.track.name }, artist: { id: event.artist.id, name: event.artist.name }, timestamp: { isoUtc: event.timestamp.isoUtc } }))];
+}));
+const data = JSON.stringify({ itemsByPeriod, lovedTrackIds: archiveIndex.lovedTracks.map((event) => event.track.id) }).replaceAll('<', '\\u003c');
+const defaultRows = itemsByPeriod.overall.slice(0, 10);
+---
+
+<section class="lastfm-section lastfm-home-chart lastfm-home-activity" data-activity-kind={kind} data-track-base={archivePath('tracks/')} data-artist-base={archivePath('artists/')}>
+  <div class="lastfm-home-chart__heading">
+    <div class="lastfm-home-chart__title-row"><h2>{title}</h2></div>
+    <div class="lastfm-home-chart__actions">
+      <details class="lastfm-classic-menu lastfm-period-menu">
+        <summary aria-label="Choose period"><span data-period-label>All time</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5" /></svg></summary>
+        <div class="lastfm-classic-panel lastfm-period-panel" role="group" aria-label="Period">
+          {periods.map(({ id, label }) => <button type="button" data-period={id} aria-pressed={id === 'overall' ? 'true' : 'false'}>{label}</button>)}
+        </div>
+      </details>
+      <details class="lastfm-classic-menu lastfm-count-menu">
+        <summary aria-label={`Choose number of ${kind === 'recent' ? 'tracks' : 'loved tracks'} to show`} title="Section settings">
+          <svg class="lastfm-settings-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="10" cy="18" r="2" /></svg>
+        </summary>
+        <div class="lastfm-classic-panel lastfm-count-panel"><label>Number to show<select data-count-select aria-label={`Number of ${kind === 'recent' ? 'tracks' : 'loved tracks'} to show`}>{[5, 10, 20, 50].map((count) => <option value={count} selected={count === 10}>{count}</option>)}</select></label></div>
+      </details>
+      <a class="lastfm-full-ranking" href={archivePath(kind === 'recent' ? 'history/' : 'loved/')} aria-label={kind === 'recent' ? 'Go to full listening history' : 'Go to all loved tracks'} title={kind === 'recent' ? 'Full listening history' : 'All loved tracks'}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
+      </a>
+    </div>
+  </div>
+  <div class="lastfm-home-chart__list" aria-live="polite">
+    {kind === 'recent' ? <ScrobbleList records={defaultRows} groupByDay={false} /> : <LovedTrackList rows={defaultRows} />}
+  </div>
+  <script type="application/json" data-activity-data set:html={data} />
+</section>
+
+<script>
+  const activityPeriodLabels = {
+    overall: 'All time', '7day': 'Last 7 days', '30day': 'Last 30 days',
+    '90day': 'Last 90 days', '180day': 'Last 180 days', '365day': 'Last 365 days',
+  };
+
+  document.querySelectorAll('.lastfm-home-activity').forEach((section) => {
+    if (section.dataset.ready) return;
+    section.dataset.ready = 'true';
+    const { activityKind: kind, trackBase, artistBase } = section.dataset;
+    const data = JSON.parse(section.querySelector('[data-activity-data]').textContent);
+    const list = section.querySelector('.lastfm-home-chart__list');
+    const periodLabel = section.querySelector('[data-period-label]');
+    const countSelect = section.querySelector('[data-count-select]');
+    let period = 'overall';
+    const closeMenus = (except) => section.querySelectorAll('details.lastfm-classic-menu[open]').forEach((menu) => { if (menu !== except) menu.open = false; });
+    section.querySelectorAll('details.lastfm-classic-menu').forEach((menu) => menu.addEventListener('toggle', () => { if (menu.open) closeMenus(menu); }));
+
+    const makeHeart = () => {
+      const heart = document.createElement('span');
+      heart.className = 'lastfm-loved-mark';
+      heart.setAttribute('role', 'img'); heart.setAttribute('aria-label', 'Loved track'); heart.title = 'Loved track';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', 'M12 21.35 10.55 20C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09A6 6 0 0 1 16.5 3C19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.51L12 21.35Z'); svg.append(path); heart.append(svg);
+      return heart;
+    };
+    const makeLink = (href, text, className) => { const link = document.createElement('a'); link.href = href; link.textContent = text; link.className = className; return link; };
+    const makeEmpty = () => { const p = document.createElement('p'); p.className = 'lastfm-empty'; p.textContent = `No ${kind === 'recent' ? 'tracks' : 'loved tracks'} are available for this period.`; return p; };
+
+    const render = () => {
+      const rows = (data.itemsByPeriod[period] ?? []).slice(0, Number(countSelect.value));
+      periodLabel.textContent = activityPeriodLabels[period];
+      section.querySelectorAll('[data-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.period === period)));
+      if (!rows.length) { list.replaceChildren(makeEmpty()); return; }
+      const ordered = document.createElement('ol');
+      ordered.className = kind === 'recent' ? 'lastfm-scrobbles' : 'lastfm-loved-list';
+      rows.forEach((row) => {
+        const item = document.createElement('li');
+        if (kind === 'recent') {
+          item.className = 'lastfm-scrobble';
+          const content = document.createElement('div'); content.className = 'lastfm-scrobble__content';
+          const titleLine = document.createElement('div'); titleLine.className = 'lastfm-scrobble__title-line';
+          titleLine.append(makeLink(`${trackBase}${encodeURIComponent(row.track.id)}/`, row.track.name, 'lastfm-scrobble__track'));
+          if (data.lovedTrackIds.includes(row.track.id)) titleLine.append(makeHeart());
+          content.append(titleLine, makeLink(`${artistBase}${encodeURIComponent(row.artist.id)}/`, row.artist.name, 'lastfm-scrobble__artist'));
+          const time = document.createElement('time'); time.className = 'lastfm-scrobble__time'; time.dateTime = row.timestamp.isoUtc ?? '';
+          time.textContent = row.timestamp.unixSeconds == null ? 'Date unavailable' : `${new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(row.timestamp.unixSeconds * 1000))} UTC`;
+          content.append(time); item.append(content);
+        } else {
+          item.className = '';
+          const content = document.createElement('div'); content.className = 'lastfm-loved-list__details';
+          const titleLine = document.createElement('div'); titleLine.className = 'lastfm-loved-list__title-line';
+          titleLine.append(makeLink(`${trackBase}${encodeURIComponent(row.track.id)}/`, row.track.name, 'lastfm-loved-list__title'), makeHeart());
+          const artist = makeLink(`${artistBase}${encodeURIComponent(row.artist.id)}/`, row.artist.name, 'lastfm-loved-list__by');
+          const time = document.createElement('time'); time.className = 'lastfm-loved-list__time'; time.dateTime = row.timestamp.isoUtc;
+          time.textContent = `${new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(row.timestamp.isoUtc))} UTC`;
+          content.append(titleLine, artist, time); item.append(content);
+        }
+        ordered.append(item);
+      });
+      list.replaceChildren(ordered);
+    };
+    section.querySelectorAll('[data-period]').forEach((button) => button.addEventListener('click', () => { period = button.dataset.period; render(); closeMenus(); }));
+    countSelect.addEventListener('change', render);
+  });
+</script>

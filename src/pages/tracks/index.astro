@@ -1,13 +1,8 @@
 ---
-import LastfmLayout from '@/layouts/music/LastfmLayout.astro';
-import CoverageNotice from '@/components/music/lastfm/CoverageNotice.astro';
-import ChartList from '@/components/music/lastfm/ChartList.astro';
+import EntityCollectionPage from '@/components/music/lastfm/EntityCollectionPage.astro';
 import archiveIndex from '@/data/music/lastfm/generated/archive-index.json';
-
+const pageSize = archiveIndex.historyPageSize;
+const rows = archiveIndex.entities.tracks.slice(0, pageSize);
+const pageCount = Math.ceil(archiveIndex.entities.tracks.length / pageSize);
 ---
-
-<LastfmLayout title="Tracks" description="Tracks in the Last.fm archive for unfgws." active="tracks">
-  <section class="lastfm-intro"><p class="lastfm-eyebrow">Library</p><h1>Tracks</h1></section>
-  <CoverageNotice coverage={archiveIndex.coverage} />
-  <ChartList kind="tracks" rows={archiveIndex.entities.tracks} lovedTrackIds={archiveIndex.lovedTracks.map((event) => event.track.id)} />
-</LastfmLayout>
+<EntityCollectionPage kind="tracks" title="Tracks" page={1} pageCount={pageCount} rows={rows} />

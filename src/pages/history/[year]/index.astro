@@ -19,5 +19,5 @@ import { archivePath, sitePath } from '../../../lib/site-path.js';
   <nav class="lastfm-periods" aria-label={`${year} months`}>
     {archiveIndex.months.filter((item) => item.year === year).map((item) => <a href={archivePath(`history/${year}/${item.month}/`)}>{item.month} · {item.count.toLocaleString('en')} plays</a>)}
   </nav>
-  <ScrobbleList records={records} />
+  <ScrobbleList records={records} numbered numberStart={records.length} numberStep={-1} />
 </LastfmLayout>

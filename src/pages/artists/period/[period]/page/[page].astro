@@ -1,0 +1,20 @@
+---
+import EntityCollectionPage from '@/components/music/lastfm/EntityCollectionPage.astro';
+import archiveIndex from '@/data/music/lastfm/generated/archive-index.json';
+const kind = 'artists';
+const title = 'Artists';
+const pageSize = archiveIndex.historyPageSize;
+
+export function getStaticPaths() {
+  const pageSize = archiveIndex.historyPageSize;
+  return archiveIndex.periods.filter((period) => period !== 'overall').flatMap((period) => {
+    const totalCount = archiveIndex.charts[period].artists.rankings.length;
+    const pageCount = Math.ceil(totalCount / pageSize);
+    return Array.from({ length: pageCount - 1 }, (_, index) => ({ params: { period, page: String(index + 2) }, props: { period, page: index + 2, totalCount, pageCount } }));
+  });
+}
+
+const { period, page, totalCount, pageCount } = Astro.props;
+const rows = archiveIndex.charts[period].artists.rankings.slice((page - 1) * pageSize, page * pageSize);
+---
+<EntityCollectionPage kind={kind} title={title} period={period} page={page} pageCount={pageCount} totalCount={totalCount} rows={rows} />

@@ -3,18 +3,11 @@ interface Props {
   coverage: Record<string, any> | null;
 }
 const { coverage } = Astro.props;
-const formatDate = (seconds: number | null | undefined) => seconds == null
-  ? null
-  : new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(seconds * 1000));
-const lastDate = formatDate(coverage?.lastScrobbleUnixSeconds);
 const updatedDate = coverage?.lastImportedAt
   ? new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(coverage.lastImportedAt))
   : null;
 ---
 
 <aside class="lastfm-archive-meta" aria-label="Archive update information">
-  {updatedDate && <span>Updated {updatedDate}</span>}
-  {updatedDate && lastDate && <span aria-hidden="true">·</span>}
-  {lastDate && <span>Latest scrobble {lastDate}</span>}
-  {(updatedDate || lastDate) && <span>UTC</span>}
+  {updatedDate && <span>Last updated {updatedDate} UTC</span>}
 </aside>

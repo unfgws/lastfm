@@ -26,5 +26,5 @@ const records = archive.scrobbles.filter((row) => {
 <LastfmLayout title={`${year}-${month} history`} description={`Archived Last.fm scrobbles from ${year}-${month} for unfgws.`} active="history">
   <section class="lastfm-intro"><p class="lastfm-eyebrow">Listening history · {year}</p><h1>{year}-{month}</h1><p>{records.length.toLocaleString('en')} archived records in this calendar month.</p></section>
   <CoverageNotice coverage={archiveIndex.coverage} />
-  <ScrobbleList records={records} />
+  <ScrobbleList records={records} numbered numberStart={records.length} numberStep={-1} />
 </LastfmLayout>

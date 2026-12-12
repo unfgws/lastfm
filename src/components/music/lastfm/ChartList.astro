@@ -18,7 +18,7 @@ import LovedHeart from './LovedHeart.astro';
       <a href={archivePath(`${kind}/${row.id}/`)}>{row.name}</a>
       {kind === 'tracks' && loved.has(row.id) && <LovedHeart />}
     </span>
-    {row.artistName && <span class="lastfm-chart-list__by">{row.artistName}</span>}
+    {row.artistName && <span class="lastfm-chart-list__by">{row.artistId ? <a href={archivePath(`artists/${row.artistId}/`)}>{row.artistName}</a> : row.artistName}</span>}
     <span class="lastfm-chart-list__count">{row.playCount.toLocaleString('en')} plays</span>
   </li>)}
 </ol> : <p class="lastfm-empty">No {singular} rankings are available until scrobbles are imported.</p>}

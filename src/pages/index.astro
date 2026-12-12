@@ -1,9 +1,8 @@
 ---
 import LastfmLayout from '@/layouts/music/LastfmLayout.astro';
 import CoverageNotice from '@/components/music/lastfm/CoverageNotice.astro';
-import ScrobbleList from '@/components/music/lastfm/ScrobbleList.astro';
-import ChartList from '@/components/music/lastfm/ChartList.astro';
-import LovedTrackList from '@/components/music/lastfm/LovedTrackList.astro';
+import HomeChartSection from '@/components/music/lastfm/HomeChartSection.astro';
+import HomeActivitySection from '@/components/music/lastfm/HomeActivitySection.astro';
 import LiveListeningCard from '@/components/music/lastfm/LiveListeningCard.astro';
 import archiveIndex from '@/data/music/lastfm/generated/archive-index.json';
 
@@ -12,7 +11,6 @@ const sections = [
   { kind: 'albums', title: 'Top albums' },
   { kind: 'tracks', title: 'Top tracks' },
 ];
-import { archivePath, sitePath } from '../lib/site-path.js';
 ---
 
 <LastfmLayout title="Profile overview" description="A static archive of the Last.fm profile for unfgws." active="overview">
@@ -24,20 +22,8 @@ import { archivePath, sitePath } from '../lib/site-path.js';
   <CoverageNotice coverage={archiveIndex.coverage} />
   <LiveListeningCard />
   {archiveIndex.dataState === 'imported' && <>
-    <section class="lastfm-section lastfm-section--recent">
-      <div class="lastfm-section__heading"><h2>Recent tracks</h2><a href={archivePath('history/')}>Full history</a></div>
-      <ScrobbleList records={archiveIndex.recentScrobbles} groupByDay={false} />
-    </section>
-    {sections.map(({ kind, title }) => <section class="lastfm-section">
-      <div class="lastfm-section__heading">
-        <h2>{title}</h2>
-        <a href={archivePath(`charts/${kind}/overall/`)}>Full ranking</a>
-      </div>
-      <ChartList kind={kind} rows={archiveIndex.charts.overall?.[kind]?.rankings.slice(0, 10) ?? []} lovedTrackIds={archiveIndex.lovedTracks.map((event) => event.track.id)} />
-    </section>)}
+    <HomeActivitySection kind="recent" archiveIndex={archiveIndex} />
+    {sections.map(({ kind, title }) => <HomeChartSection kind={kind} title={title} archiveIndex={archiveIndex} />)}
   </>}
-  {archiveIndex.lovedTracks.length > 0 && <section class="lastfm-section">
-    <div class="lastfm-section__heading"><h2>Loved tracks</h2><a href={archivePath('loved/')}>All {archiveIndex.lovedTrackCount.toLocaleString('en')}</a></div>
-    <LovedTrackList rows={archiveIndex.lovedTracks.slice(0, 10)} />
-  </section>}
+  {archiveIndex.lovedTracks.length > 0 && <HomeActivitySection kind="loved" archiveIndex={archiveIndex} />}
 </LastfmLayout>

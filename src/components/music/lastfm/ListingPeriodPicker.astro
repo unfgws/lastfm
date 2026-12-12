@@ -1,0 +1,22 @@
+---
+import { archivePath } from '../../../lib/site-path.js';
+
+interface Props { kind: 'artists' | 'albums' | 'tracks'; period: string; }
+const { kind, period } = Astro.props;
+const periods = [
+  { id: 'overall', label: 'All time' },
+  { id: '7day', label: 'Last 7 days' },
+  { id: '30day', label: 'Last 30 days' },
+  { id: '90day', label: 'Last 90 days' },
+  { id: '180day', label: 'Last 180 days' },
+  { id: '365day', label: 'Last 365 days' },
+];
+const href = (id: string) => archivePath(id === 'overall' ? `${kind}/` : `${kind}/period/${id}/`);
+---
+
+<details class="lastfm-classic-menu lastfm-period-menu lastfm-library-period">
+  <summary aria-label="Choose date range"><span>{periods.find((item) => item.id === period)?.label ?? 'All time'}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5" /></svg></summary>
+  <nav class="lastfm-classic-panel lastfm-period-panel" aria-label="Date ranges">
+    {periods.map(({ id, label }) => <a href={href(id)} aria-current={period === id ? 'page' : undefined}>{label}</a>)}
+  </nav>
+</details>

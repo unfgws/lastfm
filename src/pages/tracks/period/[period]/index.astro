@@ -1,0 +1,17 @@
+---
+import EntityCollectionPage from '@/components/music/lastfm/EntityCollectionPage.astro';
+import archiveIndex from '@/data/music/lastfm/generated/archive-index.json';
+const kind = 'tracks';
+const title = 'Tracks';
+
+export function getStaticPaths() {
+  const pageSize = archiveIndex.historyPageSize;
+  return archiveIndex.periods.filter((period) => period !== 'overall').map((period) => {
+    const rows = archiveIndex.charts[period].tracks.rankings;
+    return { params: { period }, props: { period, rows: rows.slice(0, pageSize), totalCount: rows.length, pageCount: Math.ceil(rows.length / pageSize) } };
+  });
+}
+
+const { period, rows, totalCount, pageCount } = Astro.props;
+---
+<EntityCollectionPage kind={kind} title={title} period={period} page={1} pageCount={pageCount} totalCount={totalCount} rows={rows} />

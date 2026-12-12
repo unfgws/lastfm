@@ -1,0 +1,262 @@
+---
+import ScrobbleList from './ScrobbleList.astro';
+import { archivePath } from '../../../lib/site-path.js';
+
+interface Props {
+  archive: Record<string, any>;
+  archiveIndex: Record<string, any>;
+  initialRecords: Array<Record<string, any>>;
+}
+
+const { archive, archiveIndex, initialRecords } = Astro.props;
+const ordered = [...archive.scrobbles].sort((a, b) => {
+  const ta = a.timestamp.unixSeconds;
+  const tb = b.timestamp.unixSeconds;
+  if (ta === null && tb !== null) return 1;
+  if (ta !== null && tb === null) return -1;
+  return (tb ?? 0) - (ta ?? 0) || a.id.localeCompare(b.id);
+});
+const rows = ordered.map((row, index) => ({
+  number: ordered.length - index,
+  trackId: row.track.id,
+  trackName: row.track.name,
+  artistId: row.artist.id,
+  artistName: row.artist.name,
+  albumId: row.album?.id ?? null,
+  albumName: row.album?.name ?? null,
+  unix: row.timestamp.unixSeconds,
+  iso: row.timestamp.isoUtc,
+}));
+const lovedTrackIds = archiveIndex.lovedTracks.map((event) => event.track.id);
+const payload = JSON.stringify({ rows, lovedTrackIds }).replaceAll('<', '\\u003c');
+const firstDate = rows.at(-1)?.iso?.slice(0, 10) ?? '';
+const lastDate = rows[0]?.iso?.slice(0, 10) ?? '';
+---
+
+<section class="lastfm-history-range" data-history-range data-track-base={archivePath('tracks/')} data-artist-base={archivePath('artists/')} data-album-base={archivePath('albums/')}>
+  <details class="lastfm-history-range__menu">
+    <summary>
+      <svg class="lastfm-history-range__calendar" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v4m10-4v4M3.5 9h17M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" /></svg>
+      <span data-history-range-label>All time</span>
+      <svg class="lastfm-history-range__chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5" /></svg>
+    </summary>
+    <div class="lastfm-history-range__panel">
+      <div class="lastfm-history-range__presets" role="group" aria-label="Preset date ranges">
+        <button type="button" data-history-period="7">Last 7 days</button>
+        <button type="button" data-history-period="180">Last 180 days</button>
+        <button type="button" data-history-period="30">Last 30 days</button>
+        <button type="button" data-history-period="365">Last 365 days</button>
+        <button type="button" data-history-period="90">Last 90 days</button>
+        <button type="button" data-history-period="all" aria-pressed="true">All time</button>
+      </div>
+      <div class="lastfm-history-range__custom">
+        <label>From<input type="date" data-history-from value={firstDate} /></label>
+        <label>To<input type="date" data-history-to value={lastDate} /></label>
+        <p class="lastfm-history-range__error" data-history-range-error hidden>Please choose a valid date range.</p>
+        <div class="lastfm-history-range__buttons">
+          <button type="button" data-history-cancel>Cancel</button>
+          <button type="button" data-history-apply>Apply</button>
+        </div>
+      </div>
+    </div>
+  </details>
+  <div class="lastfm-history-range__results" data-history-results aria-live="polite">
+    <ScrobbleList records={initialRecords} numbered numberStart={archiveIndex.coverage.scrobbleCount} numberStep={-1} />
+  </div>
+  <nav class="lastfm-history-range__pagination" data-history-pagination aria-label="Scrobble history pages" hidden></nav>
+  <section class="lastfm-history-timeline" aria-labelledby="lastfm-history-timeline-title">
+    <h2 id="lastfm-history-timeline-title">Date Range</h2>
+    <svg data-history-timeline role="img" aria-label="Scrobbles by year"></svg>
+    <p>Scrobbles</p>
+  </section>
+  <script type="application/json" data-history-rows set:html={payload} />
+</section>
+
+<script>
+  const range = document.querySelector('[data-history-range]');
+  if (range && !range.dataset.ready) {
+    range.dataset.ready = 'true';
+    const data = JSON.parse(range.querySelector('[data-history-rows]').textContent);
+    const rows = data.rows;
+    const { trackBase, artistBase, albumBase } = range.dataset;
+    const details = range.querySelector('.lastfm-history-range__menu');
+    const label = range.querySelector('[data-history-range-label]');
+    const results = range.querySelector('[data-history-results]');
+    const pager = range.querySelector('[data-history-pagination]');
+    const timeline = range.querySelector('[data-history-timeline]');
+    const staticPager = document.querySelector('.lastfm-pagination');
+    const fromInput = range.querySelector('[data-history-from]');
+    const toInput = range.querySelector('[data-history-to]');
+    const error = range.querySelector('[data-history-range-error]');
+    const pageSize = 50;
+    let filtered = rows;
+    let currentPage = 1;
+    let savedFrom = fromInput.value;
+    let savedTo = toInput.value;
+
+    const make = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    };
+    const link = (href, text, className) => {
+      const element = make('a', className, text);
+      element.href = href;
+      return element;
+    };
+    const heart = () => {
+      const mark = make('span', 'lastfm-loved-mark');
+      mark.setAttribute('role', 'img'); mark.setAttribute('aria-label', 'Loved track'); mark.title = 'Loved track';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', 'M12 21.35 10.55 20C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09A6 6 0 0 1 16.5 3C19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.51L12 21.35Z'); svg.append(path); mark.append(svg);
+      return mark;
+    };
+    const formatDay = (isoDay) => new Intl.DateTimeFormat('en', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(`${isoDay}T00:00:00Z`));
+    const renderPagination = () => {
+      const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      const makeButton = (text, page, disabled = false, current = false) => {
+        const button = make('button', current ? 'is-current' : '', text);
+        button.type = 'button'; button.disabled = disabled;
+        if (current) button.setAttribute('aria-current', 'page');
+        button.addEventListener('click', () => { currentPage = page; render(); });
+        return button;
+      };
+      const fragment = document.createDocumentFragment();
+      fragment.append(makeButton('‹', Math.max(1, currentPage - 1), currentPage === 1));
+      let visible;
+      if (pages <= 5) visible = Array.from({ length: pages }, (_, index) => index + 1);
+      else if (currentPage <= 4) visible = [1, 2, 3, 4, pages];
+      else if (currentPage >= pages - 3) visible = [1, pages - 3, pages - 2, pages - 1, pages];
+      else visible = [1, currentPage - 1, currentPage, currentPage + 1, pages];
+      let previous = 0;
+      visible.forEach((page) => {
+        if (page - previous > 1) fragment.append(make('span', 'lastfm-history-range__ellipsis', '…'));
+        fragment.append(makeButton(String(page), page, false, page === currentPage));
+        previous = page;
+      });
+      fragment.append(makeButton('›', Math.min(pages, currentPage + 1), currentPage === pages));
+      pager.replaceChildren(fragment);
+      pager.hidden = false;
+      if (staticPager) staticPager.hidden = true;
+    };
+    const renderTimeline = () => {
+      const counts = new Map();
+      filtered.forEach((row) => {
+        if (!row.iso) return;
+        const year = row.iso.slice(0, 4);
+        counts.set(year, (counts.get(year) ?? 0) + 1);
+      });
+      const years = [...counts].sort(([a], [b]) => a.localeCompare(b));
+      const ns = 'http://www.w3.org/2000/svg';
+      const maxCount = Math.max(1, ...years.map(([, count]) => count));
+      const step = maxCount <= 1000 ? 250 : maxCount <= 4000 ? 1000 : 2000;
+      const maxTick = Math.ceil(maxCount / step) * step || step;
+      const plotX = 100; const plotWidth = 590; const rowHeight = 70; const top = 18;
+      timeline.setAttribute('viewBox', `0 0 720 ${Math.max(90, years.length * rowHeight + 45)}`);
+      timeline.replaceChildren();
+      const add = (tag, attrs, text) => {
+        const element = document.createElementNS(ns, tag);
+        Object.entries(attrs).forEach(([key, value]) => element.setAttribute(key, String(value)));
+        if (text !== undefined) element.textContent = text;
+        timeline.append(element);
+        return element;
+      };
+      for (let tick = 0; tick <= maxTick; tick += step) {
+        const x = plotX + (tick / maxTick) * plotWidth;
+        add('line', { x1: x, y1: top, x2: x, y2: top + Math.max(0, years.length - 1) * rowHeight + 45, stroke: 'currentColor', 'stroke-opacity': '.16', 'stroke-dasharray': '4 5' });
+        add('text', { x, y: top + years.length * rowHeight + 20, fill: 'currentColor', 'text-anchor': 'middle', class: 'lastfm-history-timeline__tick' }, tick.toLocaleString('en'));
+      }
+      years.forEach(([year, count], index) => {
+        const y = top + index * rowHeight + 8;
+        add('text', { x: plotX - 16, y: y + 26, fill: 'currentColor', 'text-anchor': 'end', class: 'lastfm-history-timeline__year' }, year);
+        add('rect', { x: plotX, y, width: (count / maxTick) * plotWidth, height: 42, fill: 'var(--lastfm-accent)', 'fill-opacity': '.24' });
+      });
+    };
+    const render = () => {
+      const from = (currentPage - 1) * pageSize;
+      const pageRows = filtered.slice(from, from + pageSize);
+      if (!pageRows.length) {
+        results.replaceChildren(make('p', 'lastfm-empty', 'No scrobbles match this date range.'));
+        renderPagination();
+        renderTimeline();
+        return;
+      }
+      const byDay = new Map();
+      pageRows.forEach((row) => {
+        const day = row.iso?.slice(0, 10) ?? 'unknown';
+        if (!byDay.has(day)) byDay.set(day, []);
+        byDay.get(day).push(row);
+      });
+      const fragment = document.createDocumentFragment();
+      byDay.forEach((dayRows, day) => {
+        const group = make('section', 'lastfm-scrobble-day');
+        group.setAttribute('aria-label', day === 'unknown' ? 'Date unavailable' : day);
+        if (day !== 'unknown') group.append(make('h2', '', formatDay(day)));
+        const list = make('ol', 'lastfm-scrobbles');
+        dayRows.forEach((row) => {
+          const item = make('li', 'lastfm-scrobble lastfm-scrobble--numbered');
+          item.append(make('span', 'lastfm-scrobble__number', String(row.number)));
+          const content = make('div', 'lastfm-scrobble__content');
+          const titleLine = make('div', 'lastfm-scrobble__title-line');
+          titleLine.append(link(`${trackBase}${encodeURIComponent(row.trackId)}/`, row.trackName, 'lastfm-scrobble__track'));
+          if (data.lovedTrackIds.includes(row.trackId)) titleLine.append(heart());
+          const artist = link(`${artistBase}${encodeURIComponent(row.artistId)}/`, row.artistName, 'lastfm-scrobble__artist');
+          const time = make('time', 'lastfm-scrobble__time', row.iso ? `${new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(row.iso))} UTC` : 'Date unavailable');
+          if (row.iso) time.dateTime = row.iso;
+          content.append(titleLine, artist, time);
+          if (row.albumId && row.albumName) {
+            const album = make('span', 'lastfm-scrobble__album', 'Album: ');
+            album.append(link(`${albumBase}${encodeURIComponent(row.albumId)}/`, row.albumName, ''));
+            content.append(album);
+          }
+          item.append(content); list.append(item);
+        });
+        group.append(list); fragment.append(group);
+      });
+      results.replaceChildren(fragment);
+      renderPagination();
+      renderTimeline();
+    };
+    const applyPreset = (days) => {
+      if (days === 'all') {
+        filtered = rows;
+        label.textContent = 'All time';
+        fromInput.value = rows.at(-1)?.iso?.slice(0, 10) ?? '';
+        toInput.value = rows[0]?.iso?.slice(0, 10) ?? '';
+      } else {
+        const cutoff = rows[0].unix - Number(days) * 86400;
+        filtered = rows.filter((row) => row.unix !== null && row.unix >= cutoff);
+        label.textContent = `Last ${days} days`;
+        const oldestDate = rows.at(-1)?.iso?.slice(0, 10) ?? '';
+        const cutoffDate = new Date(cutoff * 1000).toISOString().slice(0, 10);
+        fromInput.value = cutoffDate < oldestDate ? oldestDate : cutoffDate;
+        toInput.value = rows[0]?.iso?.slice(0, 10) ?? '';
+      }
+      error.hidden = true; currentPage = 1; render(); details.open = false;
+      savedFrom = fromInput.value; savedTo = toInput.value;
+    };
+
+    range.querySelectorAll('[data-history-period]').forEach((button) => button.addEventListener('click', () => {
+      range.querySelectorAll('[data-history-period]').forEach((option) => option.setAttribute('aria-pressed', String(option === button)));
+      applyPreset(button.dataset.historyPeriod);
+    }));
+    range.querySelector('[data-history-apply]').addEventListener('click', () => {
+      const fromValue = fromInput.value;
+      const toValue = toInput.value;
+      const from = fromValue ? Date.parse(`${fromValue}T00:00:00Z`) / 1000 : Number.NEGATIVE_INFINITY;
+      const to = toValue ? Date.parse(`${toValue}T23:59:59Z`) / 1000 : Number.POSITIVE_INFINITY;
+      if (from > to || (!fromValue && !toValue)) { error.hidden = false; return; }
+      filtered = rows.filter((row) => row.unix !== null && row.unix >= from && row.unix <= to);
+      const dateLabel = (value) => new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
+      label.textContent = `${fromValue ? dateLabel(fromValue) : 'Any time'} – ${toValue ? dateLabel(toValue) : 'Now'}`;
+      range.querySelectorAll('[data-history-period]').forEach((option) => option.setAttribute('aria-pressed', 'false'));
+      error.hidden = true; currentPage = 1; render(); details.open = false;
+      savedFrom = fromInput.value; savedTo = toInput.value;
+    });
+    range.querySelector('[data-history-cancel]').addEventListener('click', () => {
+      fromInput.value = savedFrom; toInput.value = savedTo; error.hidden = true; details.open = false;
+    });
+    render();
+  }
+</script>

@@ -4,12 +4,14 @@ import { sitePath } from '../../../lib/site-path.js';
 
 <section class="lastfm-live-listening" aria-label="Recent listening activity" data-lastfm-live-card>
   <span class="lastfm-live-listening__artwork" aria-hidden="true">
-    <span data-lastfm-art-placeholder>♫</span>
-    <img data-lastfm-artwork alt="" width="160" height="160" hidden />
+    <span data-lastfm-art-placeholder hidden>♫</span>
+    <img data-lastfm-artwork data-lastfm-art-fallback={sitePath('home/listening-fallback.jpg')} src={sitePath('home/listening-fallback.jpg')} alt="" width="160" height="160" />
   </span>
   <div class="lastfm-live-listening__details" aria-live="polite">
-    <p class="lastfm-live-listening__status" data-lastfm-status>Loading listening activity</p>
-    <div class="lastfm-live-listening__providers"><a class="music-provider-icon music-provider-icon--lastfm" href="https://www.last.fm/user/unfgws" target="_blank" rel="noopener noreferrer" aria-label="Last.fm profile" title="Last.fm"><img src={sitePath('home/icons/lastdotfm.svg')} alt="" width="16" height="16" /></a><a class="music-provider-icon music-provider-icon--listenbrainz" data-listenbrainz-icon href="https://listenbrainz.org/user/unfgws/" target="_blank" rel="noopener noreferrer" aria-label="ListenBrainz profile" title="ListenBrainz"><img src={sitePath('home/icons/listenbrainz.svg')} alt="" width="16" height="16" /></a></div>
+    <div class="lastfm-live-listening__eyebrow">
+      <p class="lastfm-live-listening__status" data-lastfm-status>Loading listening activity</p>
+      <div class="lastfm-live-listening__providers"><a class="music-provider-icon music-provider-icon--lastfm" href="https://www.last.fm/user/unfgws" target="_blank" rel="noopener noreferrer" aria-label="Last.fm profile" title="Last.fm"><img src={sitePath('home/icons/lastdotfm.svg')} alt="" width="16" height="16" /></a><a class="music-provider-icon music-provider-icon--listenbrainz" data-listenbrainz-icon href="https://listenbrainz.org/user/unfgws/" target="_blank" rel="noopener noreferrer" aria-label="ListenBrainz profile" title="ListenBrainz"><img src={sitePath('home/icons/listenbrainz.svg')} alt="" width="16" height="16" /></a></div>
+    </div>
     <h2><a href="https://listenbrainz.org/user/unfgws/" data-lastfm-track>Checking ListenBrainz…</a></h2>
     <p class="lastfm-live-listening__artist"><a href="https://listenbrainz.org/user/unfgws/" data-lastfm-artist>unfgws</a></p>
     <p class="lastfm-live-listening__album" data-lastfm-album-row hidden><a href="https://listenbrainz.org/user/unfgws/" data-lastfm-album></a></p>
@@ -32,6 +34,7 @@ import { sitePath } from '../../../lib/site-path.js';
     const time = card.querySelector('[data-lastfm-time]');
     const artwork = card.querySelector('[data-lastfm-artwork]');
     const placeholder = card.querySelector('[data-lastfm-art-placeholder]');
+    const fallbackArtwork = new URL(artwork.dataset.lastfmArtFallback, window.location.href).href;
     let hasLoadedTrack = false;
     let artworkCandidates = [];
     let artworkIndex = 0;
@@ -43,14 +46,21 @@ import { sitePath } from '../../../lib/site-path.js';
       artist.href = 'https://listenbrainz.org/user/unfgws/';
       albumRow.hidden = true;
       time.hidden = true;
-      artwork.hidden = true;
-      placeholder.hidden = false;
+      artwork.src = fallbackArtwork;
+      artwork.hidden = false;
+      placeholder.hidden = true;
     };
 
     artwork.addEventListener('error', () => {
       artworkIndex += 1;
       const next = artworkCandidates[artworkIndex];
       if (next) { artwork.src = next; return; }
+      if (artwork.src !== fallbackArtwork) {
+        artwork.src = fallbackArtwork;
+        artwork.hidden = false;
+        placeholder.hidden = true;
+        return;
+      }
       artwork.hidden = true;
       placeholder.hidden = false;
     });
@@ -86,9 +96,9 @@ import { sitePath } from '../../../lib/site-path.js';
           artwork.hidden = false;
           placeholder.hidden = true;
         } else {
-          artwork.removeAttribute('src');
-          artwork.hidden = true;
-          placeholder.hidden = false;
+          artwork.src = fallbackArtwork;
+          artwork.hidden = false;
+          placeholder.hidden = true;
         }
       } catch {
         if (!hasLoadedTrack) unavailable();

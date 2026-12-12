@@ -6,8 +6,11 @@ interface Props {
   records: Array<Record<string, any>>;
   emptyText?: string;
   groupByDay?: boolean;
+  numbered?: boolean;
+  numberStart?: number;
+  numberStep?: number;
 }
-const { records, emptyText = 'No archived scrobbles are available for this view yet.', groupByDay = true } = Astro.props;
+const { records, emptyText = 'No archived scrobbles are available for this view yet.', groupByDay = true, numbered = false, numberStart = 1, numberStep = 1 } = Astro.props;
 const lovedTrackIds = new Set(archiveIndex.lovedTracks.map((event) => event.track.id));
 const when = (timestamp: Record<string, any>) => timestamp.unixSeconds == null
   ? 'Date unavailable'
@@ -24,13 +27,19 @@ for (const record of records) {
   group.records.push(record);
 }
 const displayGroups = groupByDay ? groups : [{ key: 'recent', records }];
+let globalIndex = 0;
+const numberedGroups = displayGroups.map((group) => ({
+  ...group,
+  numberedRecords: group.records.map((record) => ({ record, number: numberStart + globalIndex++ * numberStep })),
+}));
 import { archivePath, sitePath } from '../../../lib/site-path.js';
 ---
 
-{records.length ? displayGroups.map((group) => <section class:list={['lastfm-scrobble-day', !groupByDay && 'lastfm-scrobble-day--recent']} aria-label={group.key === 'unknown' ? 'Date unavailable' : group.key === 'recent' ? 'Recent scrobbles' : group.key}>
+{records.length ? numberedGroups.map((group) => <section class:list={['lastfm-scrobble-day', !groupByDay && 'lastfm-scrobble-day--recent']} aria-label={group.key === 'unknown' ? 'Date unavailable' : group.key === 'recent' ? 'Recent scrobbles' : group.key}>
   {groupByDay && <h2>{group.key === 'unknown' ? 'Date unavailable' : new Intl.DateTimeFormat('en', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(`${group.key}T00:00:00Z`))}</h2>}
   <ol class="lastfm-scrobbles">
-    {group.records.map((record) => <li class="lastfm-scrobble">
+    {group.numberedRecords.map(({ record, number }) => <li class:list={['lastfm-scrobble', numbered && 'lastfm-scrobble--numbered']}>
+      {numbered && <span class="lastfm-scrobble__number">{number}</span>}
       <div class="lastfm-scrobble__content">
         <div class="lastfm-scrobble__title-line">
         <a class="lastfm-scrobble__track" href={archivePath(`tracks/${record.track.id}/`)}>{record.track.name}</a>

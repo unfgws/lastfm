@@ -6,12 +6,12 @@ export const ARCHIVE_SCHEMA_VERSION = 1;
 export const HISTORY_PAGE_SIZE = 50;
 
 const PERIODS = [
-  { id: 'overall', label: 'Overall', subtract: null },
-  { id: '7day', label: 'Last 7 days of archive', subtract: (d) => new Date(d.getTime() - 7 * 86400_000) },
-  { id: '1month', label: 'Last month of archive', subtract: (d) => shiftUtcMonth(d, -1) },
-  { id: '3month', label: 'Last 3 months of archive', subtract: (d) => shiftUtcMonth(d, -3) },
-  { id: '6month', label: 'Last 6 months of archive', subtract: (d) => shiftUtcMonth(d, -6) },
-  { id: '12month', label: 'Last 12 months of archive', subtract: (d) => shiftUtcMonth(d, -12) },
+  { id: 'overall', label: 'All time', subtract: null },
+  { id: '7day', label: 'Last 7 days', subtract: (d) => new Date(d.getTime() - 7 * 86400_000) },
+  { id: '30day', label: 'Last 30 days', subtract: (d) => new Date(d.getTime() - 30 * 86400_000) },
+  { id: '90day', label: 'Last 90 days', subtract: (d) => new Date(d.getTime() - 90 * 86400_000) },
+  { id: '180day', label: 'Last 180 days', subtract: (d) => new Date(d.getTime() - 180 * 86400_000) },
+  { id: '365day', label: 'Last 365 days', subtract: (d) => new Date(d.getTime() - 365 * 86400_000) },
 ];
 
 function shiftUtcMonth(date, delta) {
@@ -374,7 +374,7 @@ function aggregateEntities(scrobbles, type) {
     const key = canonicalEntityKey(type, entity, artist);
     let group = groups.get(key);
     if (!group) {
-      group = { id: entity.id, name: entity.name, mbid: entity.mbid, url: entity.url, key, playCount: 0, firstPlayedUnixSeconds: null, lastPlayedUnixSeconds: null };
+      group = { id: entity.id, name: entity.name, mbid: entity.mbid, url: entity.url, ...(artist ? { artistId: artist.id, artistName: artist.name } : {}), key, playCount: 0, firstPlayedUnixSeconds: null, lastPlayedUnixSeconds: null };
       groups.set(key, group);
     }
     group.playCount += 1;
@@ -383,7 +383,10 @@ function aggregateEntities(scrobbles, type) {
       group.firstPlayedUnixSeconds = group.firstPlayedUnixSeconds === null ? timestamp : Math.min(group.firstPlayedUnixSeconds, timestamp);
       group.lastPlayedUnixSeconds = group.lastPlayedUnixSeconds === null ? timestamp : Math.max(group.lastPlayedUnixSeconds, timestamp);
     }
-    if (type !== 'artist') group.artistName = row.artist.name;
+    if (type !== 'artist') {
+      group.artistId = row.artist.id;
+      group.artistName = row.artist.name;
+    }
     if (type === 'track' && row.album) group.albumName = row.album.name;
   }
   return [...groups.values()].sort((a, b) => b.playCount - a.playCount || a.key.localeCompare(b.key)).map(({ key, ...entry }, index) => ({ rank: index + 1, ...entry }));
@@ -410,9 +413,16 @@ export function buildArchiveIndex(archive, options = {}) {
   const last = dated.length ? dated.reduce((maximum, value) => Math.max(maximum, value), Number.NEGATIVE_INFINITY) : null;
   const periodIds = last === null ? ['overall'] : PERIODS.map((period) => period.id);
   const charts = {};
+  const recentScrobblesByPeriod = {};
   for (const period of periodIds) {
     charts[period] = {};
     for (const kind of ['artists', 'albums', 'tracks']) charts[period][kind] = chartFor(rows, kind, period, last);
+    const definition = PERIODS.find((candidate) => candidate.id === period);
+    const start = definition?.subtract && last !== null ? Math.floor(definition.subtract(new Date(last * 1000)).getTime() / 1000) : null;
+    recentScrobblesByPeriod[period] = rows.filter((row) => {
+      const time = row.timestamp.unixSeconds;
+      return period === 'overall' || (time !== null && start !== null && time >= start && time <= last);
+    }).slice(0, 50);
   }
   const years = [...new Set(dated.map((seconds) => new Date(seconds * 1000).getUTCFullYear()))].sort((a, b) => b - a);
   const monthGroups = new Map();
@@ -452,6 +462,7 @@ export function buildArchiveIndex(archive, options = {}) {
       lastImportedAt: imports.at(-1)?.importedAt ?? null,
     } : null,
     recentScrobbles: rows.slice(0, options.recentLimit ?? 12),
+    recentScrobblesByPeriod,
     lovedTracks,
     lovedTrackCount: lovedTracks.length,
     charts,
