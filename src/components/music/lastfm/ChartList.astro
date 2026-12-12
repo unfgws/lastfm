@@ -2,16 +2,22 @@
 interface Props {
   rows: Array<Record<string, any>>;
   kind: 'artists' | 'albums' | 'tracks';
+  lovedTrackIds?: string[];
 }
-const { rows, kind } = Astro.props;
+const { rows, kind, lovedTrackIds = [] } = Astro.props;
+const loved = new Set(lovedTrackIds);
 const singular = ({ artists: 'artist', albums: 'album', tracks: 'track' })[kind];
 import { archivePath, sitePath } from '../../../lib/site-path.js';
+import LovedHeart from './LovedHeart.astro';
 ---
 
 {rows.length ? <ol class="lastfm-chart-list">
   {rows.map((row) => <li>
     <span class="lastfm-chart-list__rank">{String(row.rank).padStart(2, '0')}</span>
-    <a href={archivePath(`${kind}/${row.id}/`)}>{row.name}</a>
+    <span class="lastfm-chart-list__title">
+      <a href={archivePath(`${kind}/${row.id}/`)}>{row.name}</a>
+      {kind === 'tracks' && loved.has(row.id) && <LovedHeart />}
+    </span>
     {row.artistName && <span class="lastfm-chart-list__by">{row.artistName}</span>}
     <span class="lastfm-chart-list__count">{row.playCount.toLocaleString('en')} plays</span>
   </li>)}

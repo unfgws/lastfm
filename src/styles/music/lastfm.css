@@ -57,7 +57,8 @@ a { color: inherit; text-underline-offset: .18em; }
 .lastfm-obsession-list__matches a:hover { color: var(--lastfm-accent); }
 .lastfm-chart-list li { align-items: baseline; border-bottom: 1px solid var(--lastfm-line); display: grid; gap: .35rem .8rem; grid-template-columns: 2.3rem minmax(0, 1fr) auto; padding: .7rem 0; }
 .lastfm-chart-list__rank { color: var(--lastfm-accent); font-size: .73rem; font-variant-numeric: tabular-nums; font-weight: 750; }
-.lastfm-chart-list li > a { font-size: .88rem; font-weight: 680; overflow-wrap: anywhere; }
+.lastfm-chart-list__title { align-items: center; display: flex; gap: .15rem; grid-column: 2; min-width: 0; }
+.lastfm-chart-list__title > a { font-size: .88rem; font-weight: 680; overflow-wrap: anywhere; }
 .lastfm-chart-list__by { color: var(--lastfm-muted); font-size: .75rem; grid-column: 2; }
 .lastfm-chart-list__count { color: var(--lastfm-muted); font-size: .74rem; grid-column: 3; grid-row: 1 / span 2; white-space: nowrap; }
 .lastfm-periods { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0 0 1.5rem; }

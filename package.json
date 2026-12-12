@@ -13,6 +13,7 @@
     "android:build": "node scripts/android-astro.mjs build",
     "android:preview": "node scripts/android-astro.mjs preview",
     "music:lastfm:generate": "node scripts/music/lastfm/generate-archive.mjs",
+    "music:lastfm:sync-authoritative": "node scripts/music/lastfm/sync-authoritative-exports.mjs",
     "music:lastfm:import": "node scripts/music/lastfm/import-normalized.mjs",
     "music:lastfm:parse-scrobbles": "node scripts/music/lastfm/parse-scrobbles.mjs",
     "music:lastfm:parse-loved-tracks": "node scripts/music/lastfm/parse-loved-tracks.mjs"
