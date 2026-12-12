@@ -33,7 +33,7 @@ import { archivePath, sitePath } from '../lib/site-path.js';
         <h2>{title}</h2>
         <a href={archivePath(`charts/${kind}/overall/`)}>Full ranking</a>
       </div>
-      <ChartList kind={kind} rows={archiveIndex.charts.overall?.[kind]?.rankings.slice(0, 10) ?? []} />
+      <ChartList kind={kind} rows={archiveIndex.charts.overall?.[kind]?.rankings.slice(0, 10) ?? []} lovedTrackIds={archiveIndex.lovedTracks.map((event) => event.track.id)} />
     </section>)}
   </>}
   {archiveIndex.lovedTracks.length > 0 && <section class="lastfm-section">

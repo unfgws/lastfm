@@ -23,6 +23,5 @@ import { archivePath, sitePath } from '../../../../lib/site-path.js';
     {supportedChartPeriods.filter((item) => archiveIndex.periods.includes(item.id)).map((item) => <a href={archivePath(`charts/${kind}/${item.id}/`)} aria-current={period === item.id ? 'page' : undefined}>{item.label}</a>)}
   </nav>
   <CoverageNotice coverage={archiveIndex.coverage} />
-  {ranking?.scope === 'archived-records' && <p class="lastfm-chart-scope">Rankings count records present in this archive. They may not equal Last.fm totals when export coverage is partial.</p>}
-  <ChartList kind={kind} rows={ranking?.rankings ?? []} />
+  <ChartList kind={kind} rows={ranking?.rankings ?? []} lovedTrackIds={archiveIndex.lovedTracks.map((event) => event.track.id)} />
 </LastfmLayout>
